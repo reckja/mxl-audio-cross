@@ -82,7 +82,9 @@ pub struct Output {
     pub channels: Vec<Channel>,
 }
 
-fn online() -> String { "online".into() }
+fn online() -> String {
+    "online".into()
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Tag {
@@ -135,21 +137,42 @@ impl std::fmt::Display for StateError {
 impl std::error::Error for StateError {}
 
 impl State {
-    pub fn input(&self, key: &str) -> Option<&Input> { self.inputs.iter().find(|i| i.key == key) }
+    pub fn input(&self, key: &str) -> Option<&Input> {
+        self.inputs.iter().find(|i| i.key == key)
+    }
 
     /// Checks what the WebUI already guarantees, because the API is open to other clients (Sofie, scripts).
     pub fn validate(&self) -> Result<(), StateError> {
         let mut seen = std::collections::HashSet::new();
-        let devs = self.inputs.iter().map(|d| (&d.key, &d.name, d.channels.len())).chain(self.outputs.iter().map(|d| (&d.key, &d.name, d.channels.len())));
+        let devs = self
+            .inputs
+            .iter()
+            .map(|d| (&d.key, &d.name, d.channels.len()))
+            .chain(
+                self.outputs
+                    .iter()
+                    .map(|d| (&d.key, &d.name, d.channels.len())),
+            );
         for (key, name, n) in devs {
-            if !seen.insert(key.clone()) { return Err(StateError::Duplicate(key.clone())); }
-            if name.trim().is_empty() || name.chars().count() > NAME_MAX { return Err(StateError::Name(key.clone())); }
-            if n == 0 || n > CHANNELS_MAX { return Err(StateError::Channels(key.clone())); }
+            if !seen.insert(key.clone()) {
+                return Err(StateError::Duplicate(key.clone()));
+            }
+            if name.trim().is_empty() || name.chars().count() > NAME_MAX {
+                return Err(StateError::Name(key.clone()));
+            }
+            if n == 0 || n > CHANNELS_MAX {
+                return Err(StateError::Channels(key.clone()));
+            }
         }
         for o in &self.outputs {
             for (i, c) in o.channels.iter().enumerate() {
                 if let Some(s) = &c.src {
-                    if !self.input(&s.input).is_some_and(|inp| s.ch < inp.channels.len()) { return Err(StateError::Route(format!("{}/{}", o.key, i))); }
+                    if !self
+                        .input(&s.input)
+                        .is_some_and(|inp| s.ch < inp.channels.len())
+                    {
+                        return Err(StateError::Route(format!("{}/{}", o.key, i)));
+                    }
                 }
             }
         }
@@ -158,18 +181,30 @@ impl State {
 
     /// Recall a scene. Channels that no longer exist are skipped; output channels that the scene does not hold become unrouted.
     pub fn recall(&mut self, key: &str, by: &str) -> bool {
-        let Some(sc) = self.scenes.get(key).cloned() else { return false };
-        let inputs: BTreeMap<String, usize> = self.inputs.iter().map(|i| (i.key.clone(), i.channels.len())).collect();
+        let Some(sc) = self.scenes.get(key).cloned() else {
+            return false;
+        };
+        let inputs: BTreeMap<String, usize> = self
+            .inputs
+            .iter()
+            .map(|i| (i.key.clone(), i.channels.len()))
+            .collect();
         for o in &mut self.outputs {
             for (i, c) in o.channels.iter_mut().enumerate() {
                 c.src = sc.map.get(&format!("{}/{}", o.key, i)).and_then(|v| {
                     let (k, ch) = v.rsplit_once('/')?;
                     let ch: usize = ch.parse().ok()?;
-                    (*inputs.get(k)? > ch).then(|| Src { input: k.to_string(), ch })
+                    (*inputs.get(k)? > ch).then(|| Src {
+                        input: k.to_string(),
+                        ch,
+                    })
                 });
             }
         }
-        self.active_scene = Some(ActiveScene { key: key.to_string(), by: by.to_string() });
+        self.active_scene = Some(ActiveScene {
+            key: key.to_string(),
+            by: by.to_string(),
+        });
         true
     }
 }

@@ -1,0 +1,15 @@
+# Needs the Prometheus Operator. Port names refer to deploy/k8s/deployment.yaml.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mxl-audio-cross
+  labels:
+    app: mxl-audio-cross
+spec:
+  selector:
+    matchLabels:
+      app: mxl-audio-cross
+  endpoints:
+    - port: web
+      path: /metrics
+      interval: 15s

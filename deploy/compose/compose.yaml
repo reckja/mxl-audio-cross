@@ -1,0 +1,34 @@
+# Example only. Addresses are placeholders (example.com, 192.0.2.0/24).
+services:
+  mxl-audio-cross:
+    image: ghcr.io/reckja/mxl-audio-cross:0.1.0   # TODO_ pin a release
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    stop_grace_period: 30s   # TODO_ keep above SHUTDOWN_TIMEOUT_S
+    environment:
+      WEB_PORT: "TODO_"
+      NMOS_PORT: "TODO_"
+      NMOS_SEED: "TODO_"
+      NMOS_LABEL: "Audio Cross"
+      # NMOS_TAGS: ""
+      # NMOS_REGISTRY_ADDRESS: "registry.example.com"
+      # NMOS_REGISTRY_PORT: "TODO_"
+      # NMOS_QUERY_ADDRESS: "registry.example.com"
+      # NMOS_QUERY_PORT: "TODO_"
+      # NMOS_DNS_SD: "TODO_"
+      # NMOS_HOST_ADDRESS: "192.0.2.10"
+      MXL_DOMAIN_SCAN_PATH: "/dev/shm/mxl"   # TODO_ confirm path
+      MXL_CLEANUP_ON_EXIT: "false"
+      SHUTDOWN_TIMEOUT_S: "TODO_"
+      STATE_DIR: /config
+      LOG_LEVEL: info
+      # API_TOKEN: set it from a secret or an .env file, never in this file
+    volumes:
+      - config:/config
+      - /dev/shm/mxl:/dev/shm/mxl   # TODO_ the MXL domain shared with the other containers
+    network_mode: host   # TODO_ NMOS discovery (DNS-SD) usually needs it; with ports: map WEB_PORT and NMOS_PORT instead
+volumes:
+  config: {}

@@ -113,3 +113,7 @@ The draft of the whole API is in `docs/api.md`. **The demo has no server.** In t
 - The header chip **NMOS registry** shows when the last change was pushed (hover for the log). Add, rename, remark, channel labels, channel count and delete are pushed at once.
 - The **CPU** chip shows the load of the function (demo: simulated).
 - In the tag bar you can select **several tags**; the matrix shows the union. **All** clears the selection.
+
+## Demo and backend
+
+Opened from the function itself, the page works on the real state: every change is saved on the server and changes from other clients (scene recall by API, a second browser) appear at once. Opened anywhere else (file, preview) it is a demo with mock data in this browser. In both cases meters and listening are still simulated until the MXL integration is tested.

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+Backend core (branch `feat/backend-core`). Not yet tested against a real MXL domain or NMOS registry.
+
+- Rust crate with the state model (JSON shape of the WebUI, validation, scene recall) and the routing engine (copy only, never mix, unrouted is silence, atomic swap of the route table).
+- HTTP API: `GET/PUT /api/v1/state`, `GET /api/v1/scenes`, `POST /api/v1/scenes/{key}/recall`, `WS /api/v1/ws`, `/livez`, `/readyz`, `/metrics`.
+- NMOS IS-04 and IS-05: every input a receiver, every output a sender.
+- Channel count change keeps the sender and receiver ID (deviation D1).
+- Settings by environment variables (see README).
+- Dockerfile (non-root, user 1000), `scripts/build-mxl.sh` (libmxl at a pinned commit), CI, container and release workflows, Dependabot.
+- Deployment examples for Kubernetes, Compose and Prometheus (`deploy/`).
+- `SPECIFICATION.md`, `IMPLEMENTATION_PLAN.md`; README and `docs/api.md` rewritten.
+
 ## [0.1.0] - 2026-12-31
 
 First release: **demo UI only**. There is no backend yet: meters, CPU load, listening and the NMOS registry push are simulated.

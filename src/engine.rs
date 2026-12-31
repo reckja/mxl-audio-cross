@@ -20,7 +20,10 @@ impl RouteTable {
     pub fn compile(state: &State) -> Self {
         let mut in_offsets = Vec::with_capacity(state.inputs.len() + 1);
         let mut total = 0;
-        for i in &state.inputs { in_offsets.push(total); total += i.channels.len(); }
+        for i in &state.inputs {
+            in_offsets.push(total);
+            total += i.channels.len();
+        }
         in_offsets.push(total);
         let mut out_offsets = Vec::with_capacity(state.outputs.len() + 1);
         let mut map = Vec::new();
@@ -34,10 +37,18 @@ impl RouteTable {
             }
         }
         out_offsets.push(map.len());
-        Self { in_offsets, out_offsets, map }
+        Self {
+            in_offsets,
+            out_offsets,
+            map,
+        }
     }
-    pub fn in_channels(&self) -> usize { self.in_offsets.last().copied().unwrap_or(0) }
-    pub fn out_channels(&self) -> usize { self.map.len() }
+    pub fn in_channels(&self) -> usize {
+        self.in_offsets.last().copied().unwrap_or(0)
+    }
+    pub fn out_channels(&self) -> usize {
+        self.map.len()
+    }
 }
 
 /// Shared handle between the control side and the audio thread.
@@ -45,18 +56,34 @@ impl RouteTable {
 pub struct Router(Arc<ArcSwap<RouteTable>>);
 
 impl Router {
-    pub fn new(state: &State) -> Self { Self(Arc::new(ArcSwap::from_pointee(RouteTable::compile(state)))) }
+    pub fn new(state: &State) -> Self {
+        Self(Arc::new(ArcSwap::from_pointee(RouteTable::compile(state))))
+    }
     /// Control side: apply a new routing. Takes effect at the next block.
-    pub fn apply(&self, state: &State) { self.0.store(Arc::new(RouteTable::compile(state))); }
-    pub fn table(&self) -> Arc<RouteTable> { self.0.load_full() }
+    pub fn apply(&self, state: &State) {
+        self.0.store(Arc::new(RouteTable::compile(state)));
+    }
+    pub fn table(&self) -> Arc<RouteTable> {
+        self.0.load_full()
+    }
 
     /// Audio thread: copy one block. `inputs` and `outputs` are flat channel lists (planar, same block length).
     /// A source channel that is missing (flow gone, list too short) gives silence. No allocation.
     pub fn process(&self, inputs: &[&[f32]], outputs: &mut [&mut [f32]]) {
         let table = self.0.load();
         for (out_idx, out) in outputs.iter_mut().enumerate() {
-            match table.map.get(out_idx).copied().flatten().and_then(|i| inputs.get(i)) {
-                Some(src) => { let n = out.len().min(src.len()); out[..n].copy_from_slice(&src[..n]); out[n..].fill(0.0); }
+            match table
+                .map
+                .get(out_idx)
+                .copied()
+                .flatten()
+                .and_then(|i| inputs.get(i))
+            {
+                Some(src) => {
+                    let n = out.len().min(src.len());
+                    out[..n].copy_from_slice(&src[..n]);
+                    out[n..].fill(0.0);
+                }
                 None => out.fill(0.0),
             }
         }
@@ -68,15 +95,49 @@ mod tests {
     use super::*;
     use crate::model::*;
 
-    fn ch(l: &str, src: Option<(&str, usize)>) -> Channel { Channel { label: l.into(), src: src.map(|(i, c)| Src { input: i.into(), ch: c }) } }
+    fn ch(l: &str, src: Option<(&str, usize)>) -> Channel {
+        Channel {
+            label: l.into(),
+            src: src.map(|(i, c)| Src {
+                input: i.into(),
+                ch: c,
+            }),
+        }
+    }
     fn state() -> State {
         State {
             inputs: vec![
-                Input { key: "a".into(), name: "A".into(), note: String::new(), status: "online".into(), collapsed: false, nmos: Nmos::default(), channels: vec![ch("1", None), ch("2", None)] },
-                Input { key: "b".into(), name: "B".into(), note: String::new(), status: "online".into(), collapsed: false, nmos: Nmos::default(), channels: vec![ch("1", None)] },
+                Input {
+                    key: "a".into(),
+                    name: "A".into(),
+                    note: String::new(),
+                    status: "online".into(),
+                    collapsed: false,
+                    nmos: Nmos::default(),
+                    channels: vec![ch("1", None), ch("2", None)],
+                },
+                Input {
+                    key: "b".into(),
+                    name: "B".into(),
+                    note: String::new(),
+                    status: "online".into(),
+                    collapsed: false,
+                    nmos: Nmos::default(),
+                    channels: vec![ch("1", None)],
+                },
             ],
-            outputs: vec![Output { key: "o".into(), name: "O".into(), note: String::new(), status: "online".into(), collapsed: false,
-                channels: vec![ch("1", Some(("b", 0))), ch("2", None), ch("3", Some(("a", 1)))] }],
+            outputs: vec![Output {
+                key: "o".into(),
+                name: "O".into(),
+                note: String::new(),
+                status: "online".into(),
+                collapsed: false,
+                channels: vec![
+                    ch("1", Some(("b", 0))),
+                    ch("2", None),
+                    ch("3", Some(("a", 1))),
+                ],
+            }],
             ..Default::default()
         }
     }
@@ -112,7 +173,10 @@ mod tests {
     fn apply_swaps_table() {
         let mut s = state();
         let r = Router::new(&s);
-        s.outputs[0].channels[1].src = Some(Src { input: "a".into(), ch: 0 });
+        s.outputs[0].channels[1].src = Some(Src {
+            input: "a".into(),
+            ch: 0,
+        });
         r.apply(&s);
         assert_eq!(r.table().map, vec![Some(2), Some(0), Some(1)]);
     }
@@ -120,10 +184,26 @@ mod tests {
     #[test]
     fn scene_recall_skips_missing_channels() {
         let mut s = state();
-        s.scenes.insert("x".into(), Scene { name: "X".into(), map: [("o/0".to_string(), "a/5".to_string()), ("o/1".to_string(), "a/0".to_string())].into() });
+        s.scenes.insert(
+            "x".into(),
+            Scene {
+                name: "X".into(),
+                map: [
+                    ("o/0".to_string(), "a/5".to_string()),
+                    ("o/1".to_string(), "a/0".to_string()),
+                ]
+                .into(),
+            },
+        );
         assert!(s.recall("x", "api"));
         assert_eq!(s.outputs[0].channels[0].src, None); // a/5 does not exist
-        assert_eq!(s.outputs[0].channels[1].src, Some(Src { input: "a".into(), ch: 0 }));
+        assert_eq!(
+            s.outputs[0].channels[1].src,
+            Some(Src {
+                input: "a".into(),
+                ch: 0
+            })
+        );
         assert_eq!(s.outputs[0].channels[2].src, None); // not in the scene
         assert!(!s.recall("nope", "api"));
     }
@@ -132,9 +212,13 @@ mod tests {
     fn validate_rejects_bad_routes_and_names() {
         let mut s = state();
         assert!(s.validate().is_ok());
-        s.outputs[0].channels[0].src = Some(Src { input: "a".into(), ch: 9 });
+        s.outputs[0].channels[0].src = Some(Src {
+            input: "a".into(),
+            ch: 9,
+        });
         assert!(matches!(s.validate(), Err(StateError::Route(_))));
-        let mut s = state(); s.inputs[0].name = "x".repeat(25);
+        let mut s = state();
+        s.inputs[0].name = "x".repeat(25);
         assert!(matches!(s.validate(), Err(StateError::Name(_))));
     }
 }
