@@ -190,6 +190,7 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .cgrp .fold, .rgrp .fold { width: 24px; height: 24px; min-height: 24px; flex: none; }
 .cgrp.cgrp-fold { align-items: center; padding: 6px 2px; gap: 6px; border-left: 1px solid var(--line2); }
 .cch-fold { justify-content: flex-end; }
+.fvl { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-height: 84px; color: var(--text); }
 .sum { border-bottom: 1px solid var(--line); border-left: 1px solid var(--line2); height: var(--cw); display: flex; align-items: center; justify-content: center; background: var(--panel); }
 .sum.off { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 7px); }
 .sum i { width: 8px; height: 8px; border-radius: 50%; background: var(--edit); }
@@ -783,6 +784,7 @@ function render() {
     if (inp.collapsed && !flt) { cols.push({ inp, i: -1, w: Math.max(cw, 64), gs: true, folded: true }); return; }
     const n = chs.length; const w = Math.max(cw, Math.ceil(MIN_GROUP / n)); chs.forEach((i, idx) => cols.push({ inp, i, w, gs: idx === 0 }));
   });
+  grid.style.setProperty("--h2", cols.length && cols.every((c) => c.folded) ? "64px" : ""); // all inputs folded: no tall empty header row
   if (flt && S.inputs.length && S.outputs.length && (!vin.length || !vout.length)) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('filterEmpty') })); NAV.rows = 0; NAV.active = []; updateStat(); return; }
   if (!S.inputs.length || !S.outputs.length) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('emptyMsg') })); NAV.rows = 0; NAV.active = []; updateStat(); return; }
   grid.style.display = 'grid'; grid.style.gridTemplateColumns = `var(--infow) ${cols.map((c) => c.w + 'px').join(' ')}`; grid.style.gridTemplateRows = 'var(--h1) var(--h2)';
@@ -790,7 +792,7 @@ function render() {
   kids.push(h('div', { class: 'hdr corner' }, h('span', { class: 'label cfrom', text: t('cornerFrom') }), h('div', { class: 'cto' }, h('span', { class: 'label', text: t('cornerTo') }), h('span', { class: 'hint', text: t('noteSilence') }))));
   vin.forEach(({ inp, chs }) => {
     const off = inp.status === 'missing';
-    if (inp.collapsed && !flt) { kids.push(h('div', { class: 'hdr cgrp cgrp-fold' + (off ? ' col-off' : ''), title: off ? `${inp.name} (${t('status_missing')})` : inp.name }, foldBtn(inp))); return; }
+    if (inp.collapsed && !flt) { kids.push(h('div', { class: 'hdr cgrp cgrp-fold' + (off ? ' col-off' : ''), title: off ? `${inp.name} (${t('status_missing')})` : inp.name }, foldBtn(inp), h('span', { class: 'fvl', text: inp.name }), h('span', { class: 'lamp', 'data-sig': off ? 'mute' : '1', style: 'margin-top:auto' }))); return; }
     const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
       onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
     kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${chs.length}` },
@@ -800,7 +802,7 @@ function render() {
   });
   cols.forEach((c) => {
     const off = c.inp.status === 'missing';
-    if (c.folded) { kids.push(h('div', { class: 'hdr cch gstart cch-fold' + (off ? ' col-off' : ''), title: c.inp.name }, h('span', { class: 'vl', text: c.inp.name }))); return; }
+    if (c.folded) { kids.push(h('div', { class: 'hdr cch gstart cch-fold' + (off ? ' col-off' : ''), title: c.inp.name })); return; }
     const lamp = h('span', { class: 'lamp m', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
     const tg = tagsAt('in', c.inp.key, c.i).map((x) => x.name).join(', ');
     kids.push(h('div', { class: 'hdr cch' + (c.gs ? ' gstart' : '') + (off ? ' col-off' : ''), title: tg ? `${chName(c.inp, c.i)} · ${tg}` : chName(c.inp, c.i) },

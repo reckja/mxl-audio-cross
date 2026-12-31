@@ -28,3 +28,4 @@ First release: **demo UI only**. There is no backend yet: meters, CPU load, list
 - CPU load chip (demo: simulated); multi-select tag filter; used/total chips removed.
 - CI job `mxl-integration` is switched off until the MXL FFI exists (`build-mxl.sh` failed on a missing stduuid dependency; `TODO_`).
 - `GET /api/v1/nmos` (registered, registry, connections); every 5 s the connected sender of each receiver is read from the registry Query API and shown in the input header.
+- WebUI: folded inputs show the name vertically in the header (with status lamp); the empty header row shrinks when all inputs are folded.
