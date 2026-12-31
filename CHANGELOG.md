@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.2.0-rc.1] - 2026-12-31
+
+First release candidate for the test on the real platform. Backend (API, NMOS IS-04/IS-05, real libmxl engine), WebUI with meters and delay display, image with libmxl. Not yet tested on the real platform or with a real NMOS registry; open points are marked `TODO_`.
+
 MXL engine (branch `feat/mxl-engine`). Tested with the real libmxl at the pinned commit in a sandbox (not on the real platform, not with a real NMOS registry).
 
 - The header shows the current delay of the matrix (one to two blocks, for example "Delay 5–10 ms"). The value comes from the block size of the running engine (`delay_ms` in the meters WebSocket, new metric `mxl_audio_cross_block_samples`). The demo shows the default.
