@@ -67,9 +67,13 @@ The **headphones** on a channel header listen to that single channel, on an inpu
 
 In this draft the sound is a **test tone**. The finished function will use one WebRTC (WHEP) stream per listened channel, like the monitor of aPlay.
 
-## Signal lamps
+## Level meters
 
-Every channel has a lamp: dark means no signal, green means signal, red means clipping (it stays for 1.5 s), a dashed amber ring means the source is missing. This is a light indicator, not a level meter. In the draft the values are simulated.
+Every channel has a small level meter (a thin bar, vertical in an input column header, horizontal in an output row). It shows the **peak** level: green is normal, amber is high, red means clipping (it stays for 1.2 s), an empty bar means no signal, and a dashed amber outline means the source is missing. An output meter shows the level of the input channel it is routed to. There is no scale, no peak hold and no RMS or loudness. In the draft the values are simulated.
+
+## Source of an input (NMOS)
+
+When an input comes from an NMOS receiver (a gateway, for example), its header shows what is really connected to that receiver: *From <sender>*, *No sender connected* or *Receiver disabled*. The tooltip names the receiver (the sink). The values come from IS-05 (active connection of the receiver) and IS-04 (the `subscription` of the receiver). Inputs that are native MXL flows show no line. In the draft the values are demo data.
 
 ## Scenes
 

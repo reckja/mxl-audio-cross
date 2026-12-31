@@ -45,6 +45,11 @@ An output channel has at most one source. An input channel may feed any number o
 
 `GET /ws` (WebSocket) sends a message when routing, scenes, tags or the status of an input change. The web UI follows an API recall through it, so that a scene set from Sofie shows up in every open browser.
 
+## Levels and NMOS source (proposal)
+
+- **Levels:** the same WebSocket sends one peak value per channel, about 10 per second, as one small binary frame (one byte per channel, 0 to 255 for -60 dBFS to 0 dBFS, plus a clip flag). The function takes the peak of each block of the input channels it already reads, so no extra copy is needed. Output meters need no data of their own: an output channel shows the level of the input channel that is routed to it. `TODO_` frame layout and rate.
+- **Source of an input:** `GET /inputs/{key}` includes `nmos: { sink, sender, state }` when the flow comes from an NMOS receiver. `state` is `active`, `none` or `disabled`. The function reads it from the node of that receiver: IS-05 `GET .../single/receivers/{id}/active` gives `sender_id` and `master_enable`, and IS-04 gives the `subscription` of the receiver and the label of the sender. Changes arrive through the IS-04 Query API WebSocket subscription or by polling. `TODO_` which of the two.
+
 ## Sofie
 
 Sofie's timeline state resolver has a device that sends HTTP requests; a POST to the recall address above is enough. This needs checking against the Sofie version in use (`TODO_`). Two ways to call it:

@@ -67,9 +67,13 @@ Die **Kopfhörer** im Kanalkopf hören genau diesen Kanal ab, an einem Eingang o
 
 In diesem Entwurf ist der Ton ein **Testton**. Die fertige Funktion nutzt pro abgehörtem Kanal einen WebRTC-Stream (WHEP), wie der Monitor von aPlay.
 
-## Signallampen
+## Pegelmeter
 
-Jeder Kanal hat eine Lampe: dunkel heisst kein Signal, grün heisst Signal, rot heisst Übersteuerung (bleibt 1,5 s), ein gestrichelter amberfarbener Ring heisst, die Quelle fehlt. Das ist eine leichte Anzeige, kein Pegelmeter. Im Entwurf sind die Werte simuliert.
+Jeder Kanal hat einen kleinen Pegelmeter (ein dünner Balken, senkrecht im Kopf einer Eingangsspalte, waagrecht in einer Ausgangszeile). Er zeigt den **Spitzenpegel**: grün ist normal, amber ist hoch, rot heisst Übersteuerung (bleibt 1,2 s), ein leerer Balken heisst kein Signal, ein gestrichelter amberfarbener Rahmen heisst, die Quelle fehlt. Der Meter eines Ausgangs zeigt den Pegel des Eingangskanals, der darauf liegt. Es gibt keine Skala, kein Peak-Hold und kein RMS oder Loudness. Im Entwurf sind die Werte simuliert.
+
+## Quelle eines Eingangs (NMOS)
+
+Kommt ein Eingang von einem NMOS-Receiver (zum Beispiel einem Gateway), zeigt sein Kopf, was wirklich auf diesen Receiver geschaltet ist: *Von <Sender>*, *Kein Sender verbunden* oder *Empfänger deaktiviert*. Der Tooltip nennt den Receiver (die Senke). Die Werte kommen aus IS-05 (aktive Verbindung des Receivers) und IS-04 (die `subscription` des Receivers). Eingänge, die native MXL-Flows sind, zeigen keine Zeile. Im Entwurf sind die Werte Demo-Daten.
 
 ## Szenen
 

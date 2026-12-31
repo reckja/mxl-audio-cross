@@ -42,7 +42,7 @@
   --sel: color-mix(in srgb, var(--edit) 15%, transparent);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --infow: 252px; --h1: 112px; --h2: 180px;
+  --infow: 252px; --h1: 132px; --h2: 190px;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -98,6 +98,11 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .hdr { position: sticky; top: 0; z-index: 4; background: var(--panel); }
 .corner { background-image: linear-gradient(to top right, transparent calc(50% - .5px), var(--line2) calc(50% - .5px), var(--line2) calc(50% + .5px), transparent calc(50% + .5px)); grid-row: span 2; z-index: 6; left: 0; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2);
   padding: 8px 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: calc(var(--h1) + var(--h2)); }
+.srcl { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text); white-space: nowrap; overflow: hidden; min-height: 15px; }
+.srcl span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.sd { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--faint); }
+.sd[data-st="active"] { background: var(--run); }
+.sd[data-st="none"], .sd[data-st="disabled"] { background: var(--standby); }
 .cfrom { position: absolute; top: 10px; right: 10px; text-align: right; }
 .cto { max-width: 176px; display: flex; flex-direction: column; gap: 2px; }
 .cgrp { height: var(--h1); padding: 6px 8px; border-left: 1px solid var(--line2); border-bottom: 1px solid var(--line);
@@ -196,6 +201,16 @@ pre.code { margin: 0; padding: 8px 10px; background: var(--audio-groove); border
 .lamp[data-sig="1"] { background: var(--audio-level); border-color: var(--audio-level); box-shadow: 0 0 5px var(--audio-level); }
 .lamp[data-sig="2"] { background: var(--audio-clip); border-color: var(--audio-clip); box-shadow: 0 0 5px var(--audio-clip); }
 .lamp[data-sig="mute"] { background: transparent; border: 1px dashed var(--standby); }
+/* Small level meter: a thin bar that fills with the peak level. Vertical in a column header, horizontal in a row. */
+.lamp.m { position: relative; overflow: hidden; border-radius: 2px; }
+.lamp.m[data-sig] { background: var(--audio-groove); border: 1px solid var(--line2); box-shadow: none; }
+.lamp.m[data-sig="mute"] { background: transparent; border: 1px dashed var(--standby); }
+.lamp.m::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: calc(var(--lv, 0) * 100%); background: var(--audio-level); }
+.lamp.m[data-hot="1"]::after { background: var(--standby); }
+.lamp.m[data-sig="2"]::after { background: var(--audio-clip); }
+.cch .lamp.m { width: 8px; height: 36px; }
+.rch .lamp.m { width: 32px; height: 8px; }
+.rch .lamp.m::after { width: calc(var(--lv, 0) * 100%); height: 100%; }
 .lbtn { width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius);
   background: transparent; border: 1px solid transparent; color: var(--dim); cursor: pointer; flex: none; }
 .lbtn:hover { color: var(--text); border-color: var(--line2); }
@@ -297,7 +312,7 @@ const I18N = {
     resetDemo: 'Reset demo data', language: 'Language', closeBtn: 'Close', routeAria: 'Input {0} channel {1} to output {2} channel {3}',
     emptyMsg: 'No inputs or outputs yet. Add an input (a source flow) and an output (a new sender), then click a crosspoint.',
     noteSilence: 'Unrouted output channels carry silence.', outTools: 'Output tools', chNo: 'Channel {0}',
-    clickRename: 'Click to rename', tagAll: 'All', tagPick: 'Set tags of channel {0}', pickEdit: 'Edit tags…', pickNone: 'No tags yet.', filterEmpty: 'This tag filter leaves nothing to show.', foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'From MXL', kOut: 'To MXL', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
+    srcFrom: 'From', srcNone: 'No sender connected', srcOff: 'Receiver disabled', srcTip: 'Sink (NMOS receiver): {0}\nActive sender per IS-05: {1}\nDemo data, no NMOS connection yet', clickRename: 'Click to rename', tagAll: 'All', tagPick: 'Set tags of channel {0}', pickEdit: 'Edit tags…', pickNone: 'No tags yet.', filterEmpty: 'This tag filter leaves nothing to show.', foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'From MXL', kOut: 'To MXL', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
     copyOut: 'Copy as new output…', copyOutTitle: 'Copy «{0}» as new output', copySuffix: ' copy', copyRoutes: 'Copy the routes',
     sceneActive: 'Scene', sceneModified: 'changed', via_ui: 'by UI', via_api: 'by API', sceneKeyHint: 'The scene gets a stable key. The API addresses the scene by this key, not by its name.',
     apiTitle: 'Scene API', apiHint: 'A control system such as Sofie recalls a scene with one HTTP call. Replace host and port. The address uses the key of the scene.', apiRecall: 'Recall a scene',
@@ -322,7 +337,7 @@ const I18N = {
     resetDemo: 'Demo-Daten zurücksetzen', language: 'Sprache', closeBtn: 'Schliessen', routeAria: 'Eingang {0} Kanal {1} auf Ausgang {2} Kanal {3}',
     emptyMsg: 'Noch keine Ein- oder Ausgänge. Füge einen Eingang (Quell-Flow) und einen Ausgang (neuer Sender) hinzu und klicke dann einen Kreuzpunkt.',
     noteSilence: 'Nicht belegte Ausgangskanäle führen Stille.', outTools: 'Ausgangs-Werkzeuge', chNo: 'Kanal {0}',
-    clickRename: 'Klicken zum Umbenennen', tagAll: 'Alle', tagPick: 'Tags für Kanal {0} setzen', pickEdit: 'Tags bearbeiten…', pickNone: 'Noch keine Tags.', filterEmpty: 'Dieser Tag-Filter lässt nichts übrig.', foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Von MXL', kOut: 'Nach MXL', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
+    srcFrom: 'Von', srcNone: 'Kein Sender verbunden', srcOff: 'Empfänger deaktiviert', srcTip: 'Senke (NMOS-Receiver): {0}\nAktiver Sender laut IS-05: {1}\nDemo-Daten, noch keine NMOS-Verbindung', clickRename: 'Klicken zum Umbenennen', tagAll: 'Alle', tagPick: 'Tags für Kanal {0} setzen', pickEdit: 'Tags bearbeiten…', pickNone: 'Noch keine Tags.', filterEmpty: 'Dieser Tag-Filter lässt nichts übrig.', foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Von MXL', kOut: 'Nach MXL', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
     copyOut: 'Als neuen Ausgang kopieren…', copyOutTitle: '«{0}» als neuen Ausgang kopieren', copySuffix: ' Kopie', copyRoutes: 'Belegungen mitkopieren',
     sceneActive: 'Szene', sceneModified: 'geändert', via_ui: 'über UI', via_api: 'über API', sceneKeyHint: 'Die Szene bekommt einen stabilen Schlüssel. Die API spricht die Szene über diesen Schlüssel an, nicht über den Namen.',
     apiTitle: 'Szenen-API', apiHint: 'Ein Leitsystem wie Sofie ruft eine Szene mit einem HTTP-Aufruf ab. Host und Port ersetzen. Die Adresse enthält den Schlüssel der Szene.', apiRecall: 'Szene abrufen',
@@ -339,9 +354,10 @@ const FORMATS = { mono: ['M'], stereo: ['L', 'R'], lcr: ['L', 'R', 'C'], '5.1': 
 const FORMAT_NAMES = { mono: 'Mono', stereo: 'Stereo', lcr: 'LCR', '5.1': '5.1', '5.1.4': '5.1.4', '7.1': '7.1', '7.1.4': '7.1.4', '8': '8 ch', '16': '16 ch', custom: 'Custom' };
 // Mock of the registry's audio flows. TODO_REGISTRY: replace with the Query API.
 const REGISTRY = [
-  { id: 'gw2110-a/1', label: 'Gateway 2110 A / Flow 1', ch: 8, fmt: 'custom' },
-  { id: 'gw2110-a/2', label: 'Gateway 2110 A / Flow 2', ch: 2, fmt: 'stereo' },
-  { id: 'alsa/usb-in', label: 'ALSA Gateway / USB In', ch: 16, fmt: '16' },
+  // nmos: the NMOS receiver (sink) that feeds the flow and what IS-05 says is connected to it. TODO_NMOS: read it from the node.
+  { id: 'gw2110-a/1', label: 'Gateway 2110 A / Flow 1', ch: 8, fmt: 'custom', nmos: { sink: 'Gateway 2110 A / Receiver 1', sender: 'Stagebox A / Sender 1', state: 'active' } },
+  { id: 'gw2110-a/2', label: 'Gateway 2110 A / Flow 2', ch: 2, fmt: 'stereo', nmos: { sink: 'Gateway 2110 A / Receiver 2', sender: '', state: 'none' } },
+  { id: 'alsa/usb-in', label: 'ALSA Gateway / USB In', ch: 16, fmt: '16', nmos: null },
   { id: 'aplay/out-a', label: 'aPlay / Out A', ch: 2, fmt: 'stereo' },
   { id: 'aplay/out-b', label: 'aPlay / Out B', ch: 6, fmt: '5.1' },
 ];
@@ -381,7 +397,7 @@ function mkChannels(fmt, n) { return labelsFor(fmt, n).map((label) => ({ label }
 function demoState() {
   const s = { usedKeys: [], usedSceneKeys: [], inputs: [], outputs: [], tags: [], scenes: {}, activeScene: null, settings: { fadeMs: 2 } };
   const addIn = (name, note, flow, fmt, n, status, labels) => { const key = mkKey(s, name); const ch = mkChannels(fmt, n); if (labels) labels.forEach((l, i) => { ch[i].label = l; });
-    s.inputs.push({ key, name, note, flow, status, collapsed: false, channels: ch }); return s.inputs.at(-1); };
+    const reg = REGISTRY.find((x) => x.label === flow); s.inputs.push({ key, name, note, flow, status, collapsed: false, nmos: reg && reg.nmos ? { ...reg.nmos } : null, channels: ch }); return s.inputs.at(-1); };
   const mics = addIn('Studio A', 'Stage box A, hall microphones', 'Gateway 2110 A / Flow 1', 'custom', 8, 'online', ['Mic 1', 'Mic 2', 'Mic 3', 'Mic 4', 'Mic 5', 'Mic 6', 'Hall L', 'Hall R']);
   const play = addIn('Playout', 'aPlay main output', 'aPlay / Out A', 'stereo', 2, 'online');
   const rem = addIn('Remote 5.1', 'Contribution from the OB van', 'aPlay / Out B', '5.1', 6, 'online');
@@ -407,6 +423,7 @@ function migrate(s) {
     (tg.ch || []).forEach((ch) => g.members.push({ k, key: dev.key, ch })); }); delete dev.tags; };
   s.inputs.forEach((d) => lift(d, 'in')); s.outputs.forEach((d) => lift(d, 'out'));
   Object.keys(s.scenes).forEach((k) => { const v = s.scenes[k]; if (v && !v.map) s.scenes[k] = { name: k, map: v }; if (!s.usedSceneKeys.includes(k)) s.usedSceneKeys.push(k); });
+  s.inputs.forEach((d) => { if (d.nmos === undefined) { const r = REGISTRY.find((x) => x.label === d.flow); d.nmos = r && r.nmos ? { ...r.nmos } : null; } });
   const clip = (v) => (typeof v === 'string' ? v.slice(0, NAME_MAX) : v);
   [...s.inputs, ...s.outputs].forEach((d) => { d.name = clip(d.name); d.channels.forEach((c) => { c.label = clip(c.label); }); }); s.tags.forEach((g) => { g.name = clip(g.name); });
   return s;
@@ -481,7 +498,7 @@ function armed(btn, label, action) {
 function fmtSelect(def) { return h('select', {}, Object.keys(FORMATS).map((k) => h('option', { value: k, text: FORMAT_NAMES[k], selected: k === def }))); }
 
 function addInputDialog() {
-  const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: NAME_MAX0, placeholder: t('remarkPh') });
+  const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
   const flow = h('select', {}, h('option', { value: '', text: t('noFlow') }), REGISTRY.map((r) => h('option', { value: r.id, text: `${r.label} (${r.ch})` })));
   const fmt = fmtSelect('stereo'), cnt = h('input', { type: 'number', min: 1, max: 64, value: 2 }); const err = errBox();
   const sync = () => { const r = REGISTRY.find((x) => x.id === flow.value); fmt.disabled = cnt.disabled = !!r; if (r) { fmt.value = r.fmt; cnt.value = r.ch; } else if (FORMATS[fmt.value]) cnt.value = FORMATS[fmt.value].length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = !!r || (fmt.value !== 'custom' && fmt.value !== '16') && !r; if (fmt.value === 'custom' && !r) cnt.disabled = false; };
@@ -491,10 +508,10 @@ function addInputDialog() {
     onOk() { const r = REGISTRY.find((x) => x.id === flow.value); const nm = (name.value.trim() || (r ? r.label : '')).slice(0, NAME_MAX);
       if (!nm) { err.textContent = t('needFlowOrName'); return false; }
       const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
-      S.inputs.push({ key, name: nm, note: note.value.trim(), flow: r ? r.label : '', status: 'online', collapsed: false, channels: mkChannels(fmt.value, n) }); save(); render(); } });
+      S.inputs.push({ key, name: nm, note: note.value.trim(), flow: r ? r.label : '', status: 'online', collapsed: false, nmos: r && r.nmos ? { ...r.nmos } : null, channels: mkChannels(fmt.value, n) }); save(); render(); } });
 }
 function addOutputDialog() {
-  const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: NAME_MAX0, placeholder: t('remarkPh') });
+  const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
   const fmt = fmtSelect('16'), cnt = h('input', { type: 'number', min: 1, max: 64, value: 16 }); const err = errBox();
   const sync = () => { const f = FORMATS[fmt.value]; if (f) cnt.value = f.length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = fmt.value !== 'custom'; };
   fmt.onchange = sync; sync();
@@ -504,7 +521,7 @@ function addOutputDialog() {
       S.outputs.push({ key, name: nm, note: note.value.trim(), status: 'online', channels: mkChannels(fmt.value, n).map((c) => ({ ...c, src: null })) }); save(); render(); } });
 }
 function editDeviceDialog(kind, dev) {
-  const isIn = kind === 'in'; const name = h('input', { type: 'text', maxlength: NAME_MAX, value: dev.name }), note = h('textarea', { maxlength: NAME_MAX0 }); note.value = dev.note || '';
+  const isIn = kind === 'in'; const name = h('input', { type: 'text', maxlength: NAME_MAX, value: dev.name }), note = h('textarea', { maxlength: 400 }); note.value = dev.note || '';
   const labels = dev.channels.map((c, i) => h('label', {}, h('span', { class: 'n mono', text: String(i + 1) }), h('input', { type: 'text', maxlength: NAME_MAX, value: c.label, class: 'in' })));
   const err = errBox();
   const del = h('button', { class: 'btn danger', type: 'button' });
@@ -521,7 +538,7 @@ function editDeviceDialog(kind, dev) {
 }
 // A different channel count is a new output (new flow, new sender): copy the old one, change the count.
 function copyOutputDialog(srcOut) {
-  const name = h('input', { type: 'text', maxlength: NAME_MAX, value: (srcOut.name + t('copySuffix')).slice(0, NAME_MAX) }), note = h('textarea', { maxlength: NAME_MAX0 }); note.value = srcOut.note || '';
+  const name = h('input', { type: 'text', maxlength: NAME_MAX, value: (srcOut.name + t('copySuffix')).slice(0, NAME_MAX) }), note = h('textarea', { maxlength: 400 }); note.value = srcOut.note || '';
   const cnt = h('input', { type: 'number', min: 1, max: 64, value: srcOut.channels.length });
   const routes = h('input', { type: 'checkbox', checked: true }); const err = errBox();
   dialog({ title: t('copyOutTitle', srcOut.name), okText: t('create'),
@@ -638,6 +655,12 @@ function inlineEdit(el, value, max, onCommit) {
   editing = { finish }; document.body.append(inp); inp.focus(); inp.select();
 }
 const renameable = (cls, text, max, onCommit, extra) => { const e = h('span', { class: cls + ' rn', title: t('clickRename'), text, ...(extra || {}) }); e.addEventListener('click', (ev) => { ev.stopPropagation(); inlineEdit(e, text, max, (v) => { onCommit(v); save(); render(); }); }); return e; };
+// What is really connected to the sink (NMOS receiver) behind an input: IS-05 active sender, IS-04 subscription.
+function srcLine(inp) {
+  const n = inp.nmos; if (!n) return null;
+  const txt = n.state === 'active' ? `${t('srcFrom')} ${n.sender}` : n.state === 'disabled' ? t('srcOff') : t('srcNone');
+  return h('div', { class: 'srcl', title: t('srcTip', n.sink, n.sender || '–') }, h('span', { class: 'sd', 'data-st': n.state }), h('span', { text: txt }));
+}
 let tagFilter = null;
 function tagArea(k, key, ch, small) {
   const tg = tagsAt(k, key, ch);
@@ -711,13 +734,13 @@ function render() {
     const tagChips = S.tags.filter((g) => tagChs(g, 'in', inp.key).length).map((g) => tagChip(g, `${g.name} ${rangeText(tagChs(g, 'in', inp.key))}`));
     kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${chs.length}` },
       h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, NAME_MAX, (v) => { inp.name = v; })), status),
-      h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' }),
+      h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' }), srcLine(inp),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')), chip), h('div', { class: 'tagrow' }, tagChips)));
   });
   cols.forEach((c) => {
     const off = c.inp.status === 'missing';
     if (c.folded) { kids.push(h('div', { class: 'hdr cch gstart cch-fold' + (off ? ' col-off' : ''), title: c.inp.name }, h('span', { class: 'vl', text: c.inp.name }))); return; }
-    const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
+    const lamp = h('span', { class: 'lamp m', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
     const tg = tagsAt('in', c.inp.key, c.i).map((x) => x.name).join(', ');
     kids.push(h('div', { class: 'hdr cch' + (c.gs ? ' gstart' : '') + (off ? ' col-off' : ''), title: tg ? `${chName(c.inp, c.i)} · ${tg}` : chName(c.inp, c.i) },
       listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl vn mono', text: String(c.i + 1) }), h('span', { class: 'vl vt', title: chName(c.inp, c.i) }, renameable('vltxt', chName(c.inp, c.i), NAME_MAX, (v) => { c.inp.channels[c.i].label = v; }))));
@@ -734,7 +757,7 @@ function render() {
     cols.forEach((c) => { const used = c.folded ? feeds(o, c.inp.key) : feeds(o, c.inp.key, c.i); kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') + (c.inp.status === 'missing' ? ' col-off' : '') }, used ? h('i') : null)); });
     if (o.collapsed && !flt) return;
     chs.forEach((j) => { const ch = o.channels[j];
-      const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); outLamps.set(`${o.key}/${j}`, lamp);
+      const lamp = h('span', { class: 'lamp m', 'data-sig': '0' }); outLamps.set(`${o.key}/${j}`, lamp);
       const tg = tagsAt('out', o.key, j);
       kids.push(h('div', { class: 'left rch', title: tg.map((x) => x.note ? `${x.name}: ${x.note}` : x.name).join('\n') },
         lamp, h('span', { class: 'n mono', text: String(j + 1) }), h('span', { class: 'lb' }, renameable('lbtxt', chName(o, j), NAME_MAX, (v) => { o.channels[j].label = v; })), tagArea('out', o.key, j), listenButton('out', o.key, j, 'listenOut')));
@@ -802,15 +825,20 @@ gridEl.addEventListener('mouseleave', () => { $('#hl').textContent = ''; });
 /* ---------- signal lamps (mock) ---------- */
 const dead = new Set(); // channels without signal in the demo
 function isDead(key) { if (!dead.has('?' + key)) { dead.add('?' + key); let hsh = 0; for (const ch of key) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; if (hsh % 7 === 0) dead.add(key); } return dead.has(key); }
+// Demo: a fake peak level per channel. TODO_METERS: the function sends one peak value per channel (about 10 per second) over the WebSocket.
+const lvNow = new Map(), lvBase = new Map();
+function fakeLevel(k) { if (!lvBase.has(k)) { let hsh = 0; for (const ch of k) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; lvBase.set(k, 0.5 + (hsh % 25) / 100); }
+  return Math.max(0.08, Math.min(1, lvBase.get(k) + (Math.random() - 0.5) * 0.34)); }
+function setMeter(l, sig, lv) { l.dataset.sig = sig; const on = sig === '1' || sig === '2'; l.style.setProperty('--lv', on ? lv.toFixed(2) : '0'); l.dataset.hot = on && lv > 0.86 ? '1' : '0'; }
 function tickSignals() {
-  const now = performance.now(); sigNow.clear();
-  S.inputs.forEach((inp) => inp.channels.forEach((_, i) => { const k = `${inp.key}/${i}`; let s = 0;
-    if (inp.status === 'online' && !isDead(k)) { s = 1; if (Math.random() < 0.015) clipAt.set(k, now); if (now - (clipAt.get(k) || -1e9) < 1500) s = 2; }
-    sigNow.set(k, s); const l = inLamps.get(k); if (l) l.dataset.sig = inp.status === 'missing' ? '0' : String(s); }));
-  S.outputs.forEach((o) => o.channels.forEach((c, j) => { const l = outLamps.get(`${o.key}/${j}`); if (!l) return; let s = '0';
-    if (c.src) { const inp = findIn(c.src.in); s = !inp || inp.status === 'missing' ? 'mute' : String(sigNow.get(`${c.src.in}/${c.src.ch}`) || 0); } l.dataset.sig = s; }));
+  const now = performance.now(); sigNow.clear(); lvNow.clear();
+  S.inputs.forEach((inp) => inp.channels.forEach((_, i) => { const k = `${inp.key}/${i}`; let s = 0, lv = 0;
+    if (inp.status === 'online' && !isDead(k)) { s = 1; lv = fakeLevel(k); if (Math.random() < 0.004) clipAt.set(k, now); if (now - (clipAt.get(k) || -1e9) < 1200) { s = 2; lv = 1; } }
+    sigNow.set(k, s); lvNow.set(k, lv); const l = inLamps.get(k); if (l) setMeter(l, inp.status === 'missing' ? '0' : String(s), lv); }));
+  S.outputs.forEach((o) => o.channels.forEach((c, j) => { const l = outLamps.get(`${o.key}/${j}`); if (!l) return; let s = '0', lv = 0;
+    if (c.src) { const inp = findIn(c.src.in); s = !inp || inp.status === 'missing' ? 'mute' : String(sigNow.get(`${c.src.in}/${c.src.ch}`) || 0); lv = lvNow.get(`${c.src.in}/${c.src.ch}`) || 0; } setMeter(l, s, lv); }));
 }
-setInterval(tickSignals, 400);
+setInterval(tickSignals, 120);
 
 /* ---------- listening ---------- */
 // Demo only: a test tone per channel. TODO_WHEP: replace by a WHEP/WebRTC stream of this single channel.
