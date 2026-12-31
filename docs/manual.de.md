@@ -6,16 +6,16 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 ## Schnellstart
 
-1. **+ Eingang** fügt eine Quelle hinzu: einen Flow aus der Registry wählen (oder noch keinen), Namen und Bemerkung eingeben.
-2. **+ Ausgang** legt einen neuen Sender an: Name, Format (Mono, Stereo, LCR, 5.1, 7.1, 16 ch oder Custom) und Kanalzahl.
+1. **+ Von MXL** fügt einen Eingang hinzu, eine Quelle: einen Flow aus der Registry wählen (oder noch keinen), Namen und Bemerkung eingeben.
+2. **+ Nach MXL** legt einen Ausgang an, einen neuen Sender: Name, Format (Mono, Stereo, LCR, 5.1, 7.1, 16 ch oder Custom) und Kanalzahl.
 3. Klicke einen **Kreuzpunkt** (den Kreis, wo sich eine Eingangszeile und eine Ausgangsspalte treffen), um diesen Eingangskanal auf diesen Ausgangskanal zu legen. Nochmals klicken löscht ihn.
 4. Mit den **Kopfhörern** im Zeilen- oder Spaltenkopf hörst du einen Kanal ab.
 5. Speichere das Routing als **Szene**, um es später abzurufen.
 
 ## Begriffe
 
-- **Eingang.** Ein MXL-Audio-Flow (float32, 48 kHz), den die Funktion liest. Seine Kanalzahl bestimmt der Flow.
-- **Ausgang.** Ein neuer MXL-Audio-Flow, den die Funktion schreibt und als NMOS-Sender anmeldet. Seine Kanalzahl ist fest. Eine andere Kanalzahl ist ein neuer Ausgang mit neuem Flow und neuem Sender.
+- **Eingang («Von MXL»).** Alles, was aus MXL in die Funktion kommt: ein MXL-Audio-Flow (float32, 48 kHz), den die Funktion liest. Seine Kanalzahl bestimmt der Flow.
+- **Ausgang («Nach MXL»).** Alles, was die Funktion zurück nach MXL schickt: ein neuer MXL-Audio-Flow, den die Funktion schreibt und als NMOS-Sender anmeldet. Seine Kanalzahl ist fest. Eine andere Kanalzahl ist ein neuer Ausgang mit neuem Flow und neuem Sender.
 - **Kreuzpunkt.** Verbindet einen Eingangskanal mit einem Ausgangskanal. **Jeder Ausgangskanal hat höchstens eine Quelle.** Ein Eingangskanal kann beliebig viele Ausgangskanäle speisen. Ausgangskanäle ohne Quelle führen Stille.
 - **Kein Mischen.** Kanäle werden kopiert, nie addiert. Das hält die Last klein und das Ergebnis bitgenau.
 - **Fehlender Eingang.** Wird ein Eingangs-Flow nicht geliefert, führen die belegten Ausgangskanäle Stille und zeigen eine gestrichelte Lampe. Der Ausgang läuft weiter.
@@ -24,7 +24,7 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 | Bedienelement | Was es tut |
 | --- | --- |
-| **+ Eingang / + Ausgang** | Eingang oder Ausgang hinzufügen |
+| **+ Von MXL / + Nach MXL** | Eingang (von MXL) oder Ausgang (nach MXL) hinzufügen |
 | **Tags** | Öffnet die Tag-Verwaltung für alle Ein- und Ausgänge |
 | **Alle zuklappen / Alle aufklappen** | Klappt jeden Ein- und Ausgang zu oder auf |
 | **Szenen** | Szene wählen und **Abrufen**. **Speichern…** legt das aktuelle Routing ab, **Löschen** entfernt die gewählte Szene (zweimal drücken). Ein Chip nennt die aktive Szene, ob UI oder API sie abgerufen hat und ob sich das Routing seither geändert hat |
@@ -37,9 +37,9 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 ## Die Matrix
 
-- **Zeilen** sind die Kanäle der Eingänge, gruppiert nach Eingang. Der Pfeil rechts im Eingangskopf klappt die Gruppe zu. Ein Punkt in einer zugeklappten Zeile zeigt, welche Ausgangskanäle der Eingang speist.
+- **Zeilen** sind die Kanäle der Eingänge, gruppiert nach Eingang. Das Dreieck vor dem Eingangsnamen klappt die Gruppe zu (ein Klick auf den Namen tut dasselbe). Ein Punkt in einer zugeklappten Zeile zeigt, welche Ausgangskanäle der Eingang speist.
 - **Spalten** sind die Kanäle der Ausgänge, gruppiert nach Ausgang. Jeder Gruppenkopf zeigt Name, Bemerkung, die Zahl der belegten Kanäle (zum Beispiel `9/16`) und die Tags.
-- **Zuklappen**, wie im NMOS Crosspoint. Der Pfeil rechts im Gruppenkopf klappt einen Ein- oder Ausgang zu. Ein zugeklappter Eingang blendet seine Kanalzeilen aus, Punkte zeigen, welche Ausgänge er speist. Ein zugeklappter Ausgang wird eine schmale Spalte mit senkrecht geschriebenem Namen, Punkte zeigen, welche Eingangskanäle ihn speisen. **Alle zuklappen** und **Alle aufklappen** in der Kopfzeile erledigen alle Gruppen auf einmal. Der Zustand bleibt in diesem Browser erhalten.
+- **Zuklappen**, wie im NMOS Crosspoint. Das Dreieck vor dem Eingangsnamen oder der Pfeil im Ausgangskopf klappt die Gruppe zu. Ein zugeklappter Eingang blendet seine Kanalzeilen aus, Punkte zeigen, welche Ausgänge er speist. Ein zugeklappter Ausgang wird eine schmale Spalte mit senkrecht geschriebenem Namen, Punkte zeigen, welche Eingangskanäle ihn speisen. **Alle zuklappen** und **Alle aufklappen** in der Kopfzeile erledigen alle Gruppen auf einmal. Der Zustand bleibt in diesem Browser erhalten.
 - Über einem Kreuzpunkt werden seine Zeile und Spalte hervorgehoben.
 - **Tastatur:** Tab springt in die Matrix, die Pfeiltasten bewegen zwischen den Kreuzpunkten (zugeklappte Ausgänge werden übersprungen), Pos1 und Ende springen zur ersten und letzten Spalte, Leertaste oder Enter setzt oder löscht den Kreuzpunkt.
 

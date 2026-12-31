@@ -6,16 +6,16 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 ## Quick start
 
-1. **+ Input** adds a source: choose a flow from the registry (or none yet), give it a name and a remark.
-2. **+ Output** creates a new sender: name, format (Mono, Stereo, LCR, 5.1, 7.1, 16 ch or Custom) and channel count.
+1. **+ From MXL** adds an input, a source: choose a flow from the registry (or none yet), give it a name and a remark.
+2. **+ To MXL** creates an output, a new sender: name, format (Mono, Stereo, LCR, 5.1, 7.1, 16 ch or Custom) and channel count.
 3. Click a **crosspoint** (the circle where an input row meets an output column) to send that input channel to that output channel. Click again to clear it.
 4. Use the **headphones** on a row or column header to listen to one channel.
 5. Save the routing as a **scene** to recall it later.
 
 ## Concepts
 
-- **Input.** An MXL audio flow (float32, 48 kHz) that the function reads. Its channel count is fixed by the flow.
-- **Output.** A new MXL audio flow that the function writes and announces as an NMOS sender. Its channel count is fixed. A different count is a new output with a new flow and a new sender.
+- **Input («From MXL»).** Everything that comes out of MXL into the function: an MXL audio flow (float32, 48 kHz) that the function reads. Its channel count is fixed by the flow.
+- **Output («To MXL»).** Everything the function sends back into MXL: a new MXL audio flow that the function writes and announces as an NMOS sender. Its channel count is fixed. A different count is a new output with a new flow and a new sender.
 - **Crosspoint.** Connects one input channel to one output channel. **Every output channel has at most one source.** An input channel can feed any number of output channels. Output channels without a source carry silence.
 - **No mixing.** Channels are copied, never added. That keeps the load small and the result bit-exact.
 - **Missing input.** If an input flow is not delivered, the routed output channels carry silence and show a dashed lamp. The output keeps running.
@@ -24,7 +24,7 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 | Control | What it does |
 | --- | --- |
-| **+ Input / + Output** | Add an input or an output |
+| **+ From MXL / + To MXL** | Add an input (from MXL) or an output (to MXL) |
 | **Tags** | Opens the tag manager for all inputs and outputs |
 | **Fold all / Unfold all** | Folds or unfolds every input and output |
 | **Scenes** | Choose a scene, then **Recall** it. **Save…** stores the current routing, **Delete** removes the chosen scene (press twice). A chip names the active scene, whether the UI or the API recalled it, and whether the routing changed since |
@@ -37,9 +37,9 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 ## The matrix
 
-- **Rows** are the channels of the inputs, grouped by input. The arrow on the right of an input header folds the group. A dot in a folded row shows which output channels the input feeds.
+- **Rows** are the channels of the inputs, grouped by input. The triangle in front of an input name folds the group (a click on the name does the same). A dot in a folded row shows which output channels the input feeds.
 - **Columns** are the channels of the outputs, grouped by output. Every group header shows the name, the remark, the routed count (for example `9/16`) and the tags.
-- **Folding**, as in NMOS Crosspoint. The arrow on the right of a group header folds an input or an output. A folded input hides its channel rows; dots show which outputs it feeds. A folded output becomes one narrow column with its name written vertically; dots show which input channels feed it. **Fold all** and **Unfold all** in the header do every group at once. The state is kept in this browser.
+- **Folding**, as in NMOS Crosspoint. The triangle in front of an input name, or the arrow in an output header, folds the group. A folded input hides its channel rows; dots show which outputs it feeds. A folded output becomes one narrow column with its name written vertically; dots show which input channels feed it. **Fold all** and **Unfold all** in the header do every group at once. The state is kept in this browser.
 - Hovering a crosspoint highlights its row and column.
 - **Keyboard:** Tab enters the matrix, the arrow keys move between crosspoints (folded outputs are skipped), Home and End jump to the first and last column, Space or Enter sets or clears the crosspoint.
 
