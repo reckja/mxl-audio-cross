@@ -14,6 +14,9 @@ FROM scratch AS mxl
 
 FROM rust:1-bookworm AS build
 WORKDIR /src
+# bindgen (official MXL Rust bindings) needs libclang; cargo fetches the bindings from GitHub.
+RUN apt-get update && apt-get install -y --no-install-recommends libclang-dev git \
+    && rm -rf /var/lib/apt/lists/*
 # Cache dependencies first.
 COPY Cargo.toml Cargo.lock ./
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && echo '' > src/lib.rs \

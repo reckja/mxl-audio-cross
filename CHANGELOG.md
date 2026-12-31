@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+MXL engine (branch `feat/mxl-engine`). Tested with the real libmxl at the pinned commit in a sandbox (not on the real platform, not with a real NMOS registry).
+
+- `MXL_ENABLED=true` runs the real libmxl: one audio thread (`std::thread`, no allocation, lock, log or file access in the loop) reads all connected input flows and writes all output flows with the same sample indexes. It only copies; unrouted channels and missing inputs are silence. A routing change takes effect at a block boundary.
+- One MXL audio flow per output (float32, 48 kHz, `maxCommitBatchSizeHint` = block size), flow id equal to the NMOS flow id. A channel count change replaces the flow under the same id (D1); removing an output ends its flow.
+- IS-05 connections open the input flow (the domain is found under `MXL_DOMAIN_SCAN_PATH` by the id in `domain_def.json`); a disconnect gives silence.
+- New settings: `MXL_ENABLED`, `MXL_LIB_PATH`, `MXL_OUTPUT_DOMAIN_DIR`, `MXL_OUTPUT_DOMAIN_ID`, `MXL_HISTORY_DURATION_NS`, `MXL_CLEANUP_ON_EXIT` (now implemented), `MXL_COMMIT_SAMPLES`, `MXL_LATENCY_SAMPLES`, `PLAYER_RT_PRIORITY`. The function never writes into a foreign domain.
+- Level meters (`meters.rs`, peak per channel, atomics), engine counters (`EngineStats`: late blocks, blocks, real-time state, TAI check, input misses, write errors).
+- Start check: `CLOCK_TAI - CLOCK_REALTIME` must be 37 s, else an error is logged (the function still starts).
+- `scripts/build-mxl.sh` rewritten: libmxl dependencies by vcpkg (stduuid, spdlog, fmt, picojson), libuuid from the system through an overlay port (sourceforge.net is not needed); CI job `mxl-integration` switched on.
+- Writers use `mxl-sys` directly (`src/mxl_raw.rs`): the `mxl` crate at the pinned commit passes a freed options string to libmxl. `TODO_` report upstream.
+
 Backend core (branch `feat/backend-core`). Not yet tested against a real MXL domain or NMOS registry.
 
 - Rust crate with the state model (JSON shape of the WebUI, validation, scene recall) and the routing engine (copy only, never mix, unrouted is silence, atomic swap of the route table).

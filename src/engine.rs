@@ -49,6 +49,59 @@ impl RouteTable {
     pub fn out_channels(&self) -> usize {
         self.map.len()
     }
+    /// The flat input channel that feeds flat output channel `out`, or `None` for silence.
+    #[inline]
+    pub fn source(&self, out: usize) -> Option<usize> {
+        self.map.get(out).copied().flatten()
+    }
+
+    /// Copy one block. `inputs` and `outputs` are flat channel lists (planar, same block length).
+    /// A source channel that is missing (flow gone, list too short) gives silence. No allocation.
+    pub fn process(&self, inputs: &[&[f32]], outputs: &mut [&mut [f32]]) {
+        for (out_idx, out) in outputs.iter_mut().enumerate() {
+            match self.source(out_idx).and_then(|i| inputs.get(i)) {
+                Some(src) => {
+                    let n = out.len().min(src.len());
+                    out[..n].copy_from_slice(&src[..n]);
+                    out[n..].fill(0.0);
+                }
+                None => out.fill(0.0),
+            }
+        }
+    }
+}
+
+/// Copy `src` (or silence for `None`) into a destination that the MXL ring may split in two slices.
+/// `src` must have the length `d1.len() + d2.len()`; a shorter source is padded with silence.
+/// This is the one place where a sample is moved; it never adds or scales. No allocation.
+#[inline]
+pub fn copy_split(src: Option<&[f32]>, d1: &mut [f32], d2: &mut [f32]) {
+    match src {
+        Some(s) => {
+            let n1 = d1.len().min(s.len());
+            d1[..n1].copy_from_slice(&s[..n1]);
+            d1[n1..].fill(0.0);
+            let rest = s.get(d1.len()..).unwrap_or(&[]);
+            let n2 = d2.len().min(rest.len());
+            d2[..n2].copy_from_slice(&rest[..n2]);
+            d2[n2..].fill(0.0);
+        }
+        None => {
+            d1.fill(0.0);
+            d2.fill(0.0);
+        }
+    }
+}
+
+/// Copy a block that the MXL ring may have split in two slices into one contiguous buffer.
+/// A destination longer than `s1 + s2` is padded with silence. No allocation.
+#[inline]
+pub fn join_split(s1: &[f32], s2: &[f32], dst: &mut [f32]) {
+    let n1 = s1.len().min(dst.len());
+    dst[..n1].copy_from_slice(&s1[..n1]);
+    let n2 = s2.len().min(dst.len() - n1);
+    dst[n1..n1 + n2].copy_from_slice(&s2[..n2]);
+    dst[n1 + n2..].fill(0.0);
 }
 
 /// Shared handle between the control side and the audio thread.
@@ -67,26 +120,9 @@ impl Router {
         self.0.load_full()
     }
 
-    /// Audio thread: copy one block. `inputs` and `outputs` are flat channel lists (planar, same block length).
-    /// A source channel that is missing (flow gone, list too short) gives silence. No allocation.
+    /// Copy one block with the table that is current now (see `RouteTable::process`).
     pub fn process(&self, inputs: &[&[f32]], outputs: &mut [&mut [f32]]) {
-        let table = self.0.load();
-        for (out_idx, out) in outputs.iter_mut().enumerate() {
-            match table
-                .map
-                .get(out_idx)
-                .copied()
-                .flatten()
-                .and_then(|i| inputs.get(i))
-            {
-                Some(src) => {
-                    let n = out.len().min(src.len());
-                    out[..n].copy_from_slice(&src[..n]);
-                    out[n..].fill(0.0);
-                }
-                None => out.fill(0.0),
-            }
-        }
+        self.0.load().process(inputs, outputs);
     }
 }
 
@@ -158,6 +194,33 @@ mod tests {
         assert_eq!(o0, [3.0; 4]); // from b/0
         assert_eq!(o1, [0.0; 4]); // unrouted: silence
         assert_eq!(o2, [2.0; 4]); // from a/1
+    }
+
+    #[test]
+    fn copy_split_handles_wrap_and_silence() {
+        let src = [1.0f32, 2.0, 3.0, 4.0, 5.0];
+        let (mut a, mut b) = ([9.0f32; 3], [9.0f32; 2]);
+        copy_split(Some(&src), &mut a, &mut b);
+        assert_eq!((a, b), ([1.0, 2.0, 3.0], [4.0, 5.0]));
+        let (mut a, mut b) = ([9.0f32; 5], [9.0f32; 0]);
+        copy_split(Some(&src), &mut a, &mut b);
+        assert_eq!(a, src);
+        let (mut a, mut b) = ([9.0f32; 3], [9.0f32; 2]);
+        copy_split(None, &mut a, &mut b);
+        assert_eq!((a, b), ([0.0; 3], [0.0; 2]));
+        // a short source is padded with silence, never read out of range
+        let (mut a, mut b) = ([9.0f32; 3], [9.0f32; 2]);
+        copy_split(Some(&src[..4]), &mut a, &mut b);
+        assert_eq!((a, b), ([1.0, 2.0, 3.0], [4.0, 0.0]));
+    }
+
+    #[test]
+    fn join_split_reads_a_wrapped_ring() {
+        let mut dst = [9.0f32; 5];
+        join_split(&[1.0, 2.0, 3.0], &[4.0, 5.0], &mut dst);
+        assert_eq!(dst, [1.0, 2.0, 3.0, 4.0, 5.0]);
+        join_split(&[1.0, 2.0], &[], &mut dst);
+        assert_eq!(dst, [1.0, 2.0, 0.0, 0.0, 0.0]);
     }
 
     #[test]

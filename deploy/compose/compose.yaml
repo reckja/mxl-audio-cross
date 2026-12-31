@@ -22,6 +22,8 @@ services:
       # NMOS_HOST_ADDRESS: "192.0.2.10"
       MXL_DOMAIN_SCAN_PATH: "/dev/shm/mxl"   # TODO_ confirm path
       MXL_CLEANUP_ON_EXIT: "false"
+      MXL_ENABLED: "true"   # false: mock, no audio
+      MXL_OUTPUT_DOMAIN_DIR: "/dev/shm/mxl-cross"   # TODO_ confirm; must be tmpfs and writable by user 1000
       SHUTDOWN_TIMEOUT_S: "TODO_"
       STATE_DIR: /config
       LOG_LEVEL: info

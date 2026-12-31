@@ -1,0 +1,8 @@
+{
+  "name": "libuuid",
+  "version": "1.0.3",
+  "port-version": 99,
+  "description": "Overlay: use the system libuuid (apt package uuid-dev) instead of downloading from sourceforge.net",
+  "license": "BSD-3-Clause",
+  "supports": "linux"
+}

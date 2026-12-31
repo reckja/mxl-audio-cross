@@ -7,6 +7,11 @@ license = "MIT"
 publish = false
 
 [dependencies]
+libc = "0.2"
+# Official MXL Rust bindings (Apache-2.0), pinned to the platform commit. `mxl-not-built`: libmxl is NOT built by cargo;
+# it is loaded at run time (libloading) from MXL_LIB_PATH or the library path. Needs libclang at build time (bindgen).
+mxl = { git = "https://github.com/dmf-mxl/mxl.git", rev = "218ddaa0a08c12ffe75fc475ae65aa3d9eef16d7", features = ["mxl-not-built"] }
+mxl-sys = { git = "https://github.com/dmf-mxl/mxl.git", rev = "218ddaa0a08c12ffe75fc475ae65aa3d9eef16d7", features = ["mxl-not-built"] }
 anyhow = "1"
 arc-swap = "1"
 axum = { version = "0.8", features = ["ws"] }
