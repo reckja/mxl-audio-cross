@@ -27,6 +27,8 @@ pub struct App {
     pub applies: AtomicU64,
     pub rejected: AtomicU64,
     pub nmos_registered: AtomicBool,
+    /// Last NMOS status for `GET /api/v1/nmos` (filled by the NMOS task in main).
+    pub nmos_status: RwLock<serde_json::Value>,
 }
 
 pub type Shared = Arc<App>;
@@ -45,6 +47,7 @@ impl App {
             applies: AtomicU64::new(0),
             rejected: AtomicU64::new(0),
             nmos_registered: AtomicBool::new(false),
+            nmos_status: RwLock::new(serde_json::json!({"registered": false})),
         })
     }
 
@@ -179,6 +182,10 @@ async fn ws_loop(app: Shared, mut sock: WebSocket) {
     }
 }
 
+async fn nmos_status(AxState(app): AxState<Shared>) -> Json<serde_json::Value> {
+    Json(app.nmos_status.read().unwrap().clone())
+}
+
 async fn livez() -> &'static str {
     "ok"
 }
@@ -256,6 +263,7 @@ pub fn router(app: Shared) -> Router {
         .route("/api/v1/state", get(get_state).put(put_state))
         .route("/api/v1/scenes", get(list_scenes))
         .route("/api/v1/scenes/{key}/recall", post(recall))
+        .route("/api/v1/nmos", get(nmos_status))
         .route("/api/v1/ws", get(ws))
         .route("/livez", get(livez))
         .route("/readyz", get(readyz))
@@ -425,6 +433,20 @@ mod tests {
         let (st, body) = call(&app, Request::get("/").body(Body::empty()).unwrap()).await;
         assert_eq!(st, StatusCode::OK);
         assert!(body.contains("MXL Audio Cross"));
+    }
+
+    #[tokio::test]
+    async fn nmos_status_is_served() {
+        let app = App::new(demo(), None, None);
+        *app.nmos_status.write().unwrap() =
+            serde_json::json!({"registered": true, "connections": []});
+        let (st, body) = call(
+            &app,
+            Request::get("/api/v1/nmos").body(Body::empty()).unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(body.contains("\"registered\":true"));
     }
 
     #[test]

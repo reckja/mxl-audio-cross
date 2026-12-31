@@ -67,12 +67,51 @@ async fn run(cfg: Config) -> Result<i32> {
     };
     let nmos_port = ncfg.port;
     let node_has_registry = ncfg.registry.is_some();
+    let registry_label = ncfg.registry.as_ref().map(|(h, p)| format!("{h}:{p}"));
     let node = NmosNode::new(ncfg);
     if let Err(e) = node.sync(&state).await {
         tracing::warn!("NMOS registration failed, will retry: {e:#}");
     }
     app.nmos_registered
         .store(node.is_registered(), Ordering::Relaxed);
+    // Every few seconds: ask the registry what is connected to our receivers and publish the status.
+    {
+        let (app, node) = (app.clone(), node.clone());
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(5)).await;
+                let registered = node.is_registered();
+                let subs = if registered {
+                    node.subscriptions().await.ok()
+                } else {
+                    None
+                };
+                let mut s = app.state.read().unwrap().clone();
+                let mut changed = false;
+                if let Some(subs) = &subs {
+                    for i in &mut s.inputs {
+                        let (sender, st) = match subs.get(&i.key) {
+                            Some(r) => (r.label.clone(), "active"),
+                            None => (String::new(), "none"),
+                        };
+                        if i.nmos.sender != sender || i.nmos.state != st {
+                            i.nmos.sender = sender;
+                            i.nmos.state = st.into();
+                            changed = true;
+                        }
+                    }
+                }
+                *app.nmos_status.write().unwrap() = serde_json::json!({
+                    "registered": registered,
+                    "registry": registry_label,
+                    "connections": subs.map(|m| m.into_iter().map(|(k, r)| serde_json::json!({"input": k, "sender_id": r.id.to_string(), "sender": r.label})).collect::<Vec<_>>()),
+                });
+                if changed {
+                    let _ = app.commit(s);
+                }
+            }
+        });
+    }
     let (hb_tx, hb_rx) = tokio::sync::watch::channel(false);
     {
         let n = node.clone();
