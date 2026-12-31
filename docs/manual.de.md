@@ -120,6 +120,8 @@ Wird die Seite von der Funktion selbst ausgeliefert, arbeitet sie mit dem echten
 
 ## Latenz
 
+Die Kopfzeile zeigt die aktuelle Verzögerung als Bereich (ein bis zwei Blöcke, z. B. «Delay 5–10 ms»). Sie folgt der Blockgrösse der laufenden Engine.
+
 Die Matrix verzögert das Audio im Schnitt um etwa **6 ms** (gemessen mit echtem libmxl: Blöcke zu 240 Samples, Quelle schreibt in Echtzeit, normales Scheduling, 2 Kerne, ohne Last).
 
 | Messwert | Min | Mittel | Max |

@@ -4,6 +4,7 @@
 
 MXL engine (branch `feat/mxl-engine`). Tested with the real libmxl at the pinned commit in a sandbox (not on the real platform, not with a real NMOS registry).
 
+- The header shows the current delay of the matrix (one to two blocks, for example "Delay 5–10 ms"). The value comes from the block size of the running engine (`delay_ms` in the meters WebSocket, new metric `mxl_audio_cross_block_samples`). The demo shows the default.
 - `MXL_ENABLED=true` runs the real libmxl: one audio thread (`std::thread`, no allocation, lock, log or file access in the loop) reads all connected input flows and writes all output flows with the same sample indexes. It only copies; unrouted channels and missing inputs are silence. A routing change takes effect at a block boundary.
 - One MXL audio flow per output (float32, 48 kHz, `maxCommitBatchSizeHint` = block size), flow id equal to the NMOS flow id. A channel count change replaces the flow under the same id (D1); removing an output ends its flow.
 - IS-05 connections open the input flow (the domain is found under `MXL_DOMAIN_SCAN_PATH` by the id in `domain_def.json`); a disconnect gives silence.

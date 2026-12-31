@@ -9,7 +9,7 @@ use crate::engine::{copy_split, RouteTable};
 use crate::meters::Meters;
 use arc_swap::ArcSwap;
 use std::cell::UnsafeCell;
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, Ordering};
 use std::sync::Arc;
 
 /// Counters shared with the control side and `/metrics` (read with `Relaxed`).
@@ -31,6 +31,8 @@ pub struct EngineStats {
     pub write_errors: AtomicU64,
     /// The audio thread runs.
     pub running: AtomicBool,
+    /// Block size of the published plan in samples. The delay the cross adds is between one and two blocks.
+    pub block_samples: AtomicU32,
 }
 
 /// Something that only the audio thread touches while it runs (MXL readers and writers are `Send` but not `Sync`;

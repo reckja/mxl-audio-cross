@@ -22,6 +22,7 @@ Reading (GET) is open. If `API_TOKEN` is set, every change (POST, PUT, DELETE) n
 | `POST /api/v1/scenes/{key}/recall` | Set the routing of the scene. `404` for an unknown key |
 | `GET /api/v1/nmos` | NMOS status: registry, registered yes or no, node, senders and receivers. Body layout `TODO_` |
 | `WS /api/v1/ws` | State events (see below) |
+| `WS /api/v1/meters` | Levels every 50 ms: `{"in":{key:[0..1]},"out":{...},"delay_ms":{"min":5,"max":10}}`. `delay_ms` (delay of the matrix, one to two blocks) is only present while the engine runs. |
 | `GET /livez` | `200` while the process runs |
 | `GET /readyz` | `200` when the state is loaded, the routing is applied and the MXL binding is up; else `503` |
 | `GET /metrics` | Prometheus text, prefix `mxl_audio_cross_` |
