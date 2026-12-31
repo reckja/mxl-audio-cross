@@ -35,7 +35,7 @@ Saving, renaming and deleting scenes, and editing inputs, outputs and tags, are 
 
 ```json
 {
-  "inputs":  [{"key":"studio-a","name":"Studio A","note":"","status":"online","collapsed":false,
+  "inputs":  [{"key":"studio-a","name":"Studio A","name_auto":false,"note":"","status":"online","collapsed":false,
                "nmos":{"sink":"","sender":"","state":"","own":false},
                "channels":[{"label":"L"},{"label":"R"}]}],
   "outputs": [{"key":"console","name":"Console","note":"","status":"online","collapsed":false,

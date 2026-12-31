@@ -58,6 +58,9 @@ pub struct Nmos {
 pub struct Input {
     pub key: String,
     pub name: String,
+    /// The name follows the connected sender (its label, cut to `NAME_MAX`) until a user sets a name.
+    #[serde(default)]
+    pub name_auto: bool,
     #[serde(default)]
     pub note: String,
     #[serde(default = "online")]
@@ -67,6 +70,20 @@ pub struct Input {
     #[serde(default)]
     pub nmos: Nmos,
     pub channels: Vec<Channel>,
+}
+
+impl Input {
+    /// Takes the label of the connected sender as the name while `name_auto` is set. True if the name changed.
+    pub fn follow_sender(&mut self) -> bool {
+        let sender = self.nmos.sender.trim();
+        if !self.name_auto || sender.is_empty() {
+            return false;
+        }
+        let n: String = sender.chars().take(NAME_MAX).collect();
+        let changed = self.name != n;
+        self.name = n;
+        changed
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -206,5 +223,49 @@ impl State {
             by: by.to_string(),
         });
         true
+    }
+}
+
+#[cfg(test)]
+mod name_auto_tests {
+    use super::*;
+
+    fn input(auto: bool, sender: &str) -> Input {
+        serde_json::from_value(serde_json::json!({
+            "key": "a", "name": "Input 1", "name_auto": auto,
+            "nmos": {"sender": sender, "state": "active"},
+            "channels": [{"label": "L"}]
+        }))
+        .unwrap()
+    }
+
+    #[test]
+    fn name_follows_the_sender_only_while_auto() {
+        let mut i = input(true, "Studio A / Sender");
+        assert!(i.follow_sender());
+        assert_eq!(i.name, "Studio A / Sender");
+        assert!(!i.follow_sender());
+        let mut own = input(false, "Studio A / Sender");
+        assert!(!own.follow_sender());
+        assert_eq!(own.name, "Input 1");
+    }
+
+    #[test]
+    fn long_sender_label_is_cut_and_no_sender_keeps_the_name() {
+        let mut i = input(true, &"x".repeat(40));
+        i.follow_sender();
+        assert_eq!(i.name.chars().count(), NAME_MAX);
+        let mut none = input(true, "");
+        assert!(!none.follow_sender());
+        assert_eq!(none.name, "Input 1");
+    }
+
+    #[test]
+    fn old_state_without_the_field_keeps_its_name() {
+        let i: Input = serde_json::from_value(serde_json::json!({
+            "key": "a", "name": "Mic", "channels": [{"label": "1"}]
+        }))
+        .unwrap();
+        assert!(!i.name_auto);
     }
 }

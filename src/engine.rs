@@ -146,6 +146,7 @@ mod tests {
                 Input {
                     key: "a".into(),
                     name: "A".into(),
+                    name_auto: false,
                     note: String::new(),
                     status: "online".into(),
                     collapsed: false,
@@ -155,6 +156,7 @@ mod tests {
                 Input {
                     key: "b".into(),
                     name: "B".into(),
+                    name_auto: false,
                     note: String::new(),
                     status: "online".into(),
                     collapsed: false,

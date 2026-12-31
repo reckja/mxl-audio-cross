@@ -320,7 +320,7 @@ const I18N = {
     chFixedIn: 'The channel count comes from the source flow and cannot be changed here.',
     clear: 'Clear all routes of this output', fold: 'Fold or unfold', edit: 'Edit', listenIn: 'Listen to input channel {0}', listenOut: 'Listen to output channel {0}',
     listening: 'Listening: {0} «{1}», channel {2}', monStop: 'Stop listening', monHint: 'Demo tone. The WebRTC stream (WHEP) is not connected yet.',
-    needName: 'Please enter a name.', needFlowOrName: 'Please enter a name or choose a source flow.', sceneName: 'Scene name', saveScene: 'Save scene',
+    needName: 'Please enter a name.', namePhAuto: 'Empty: name of the connected sender', nameAutoHint: 'Leave the name empty and it follows the connected sender. A name you set stays.', fmtIs: 'Format: {0}', needFlowOrName: 'Please enter a name or choose a source flow.', sceneName: 'Scene name', saveScene: 'Save scene',
     sceneExists: 'A scene with this name exists and will be replaced.', fade: 'Switch fade', fadeHint: 'Fade when a crosspoint changes. 0 means a hard switch at the commit boundary. Stored for later, no audio engine yet.',
     resetDemo: 'Reset demo data', language: 'Language', closeBtn: 'Close', routeAria: 'Input {0} channel {1} to output {2} channel {3}',
     emptyMsg: 'No inputs or outputs yet. Add an input (a source flow) and an output (a new sender), then click a crosspoint.',
@@ -345,7 +345,7 @@ const I18N = {
     chFixedIn: 'Die Kanalzahl kommt vom Quell-Flow und lässt sich hier nicht ändern.',
     clear: 'Alle Belegungen dieses Ausgangs löschen', fold: 'Ein- oder ausklappen', edit: 'Bearbeiten', listenIn: 'Eingangskanal {0} abhören', listenOut: 'Ausgangskanal {0} abhören',
     listening: 'Abhören: {0} «{1}», Kanal {2}', monStop: 'Abhören beenden', monHint: 'Testton. Der WebRTC-Stream (WHEP) ist noch nicht verbunden.',
-    needName: 'Bitte einen Namen eingeben.', needFlowOrName: 'Bitte einen Namen eingeben oder einen Quell-Flow wählen.', sceneName: 'Name der Szene', saveScene: 'Szene speichern',
+    needName: 'Bitte einen Namen eingeben.', namePhAuto: 'Leer: Name des verbundenen Senders', nameAutoHint: 'Lässt du den Namen leer, folgt er dem verbundenen Sender. Ein selbst vergebener Name bleibt.', fmtIs: 'Format: {0}', needFlowOrName: 'Bitte einen Namen eingeben oder einen Quell-Flow wählen.', sceneName: 'Name der Szene', saveScene: 'Szene speichern',
     sceneExists: 'Eine Szene mit diesem Namen gibt es schon, sie wird ersetzt.', fade: 'Umschalt-Fade', fadeHint: 'Überblendung, wenn ein Kreuzpunkt wechselt. 0 heisst hartes Umschalten an der Commit-Grenze. Wird für später gespeichert, noch ohne Audio-Engine.',
     resetDemo: 'Demo-Daten zurücksetzen', language: 'Sprache', closeBtn: 'Schliessen', routeAria: 'Eingang {0} Kanal {1} auf Ausgang {2} Kanal {3}',
     emptyMsg: 'Noch keine Ein- oder Ausgänge. Füge einen Eingang (Quell-Flow) und einen Ausgang (neuer Sender) hinzu und klicke dann einen Kreuzpunkt.',
@@ -398,6 +398,10 @@ const store = {
 const THEME_KEY = 'mxl-audio-cross-theme', LANG_KEY = 'mxl-audio-cross-lang', STATE_KEY = 'mxl-audio-cross-state-v1';
 
 /* ---------- state ---------- */
+// Inputs: the format follows from the channel count (1 mono, 2 stereo, 4 quad, 6 is 5.1, 8 is 7.1, otherwise a block of N ch).
+const AUTO_FORMATS = { 1: ['Mono', FORMATS.mono], 2: ['Stereo', FORMATS.stereo], 4: ['Quad', ['L', 'R', 'Ls', 'Rs']], 6: ['5.1', FORMATS['5.1']], 8: ['7.1', FORMATS['7.1']] };
+const autoFormatName = (n) => (AUTO_FORMATS[n] ? AUTO_FORMATS[n][0] : n + ' ch');
+const autoLabels = (n) => (AUTO_FORMATS[n] ? AUTO_FORMATS[n][1].slice() : Array.from({ length: n }, (_, i) => String(i + 1)));
 function labelsFor(fmt, n) { const f = FORMATS[fmt]; return f ? f.slice() : Array.from({ length: n }, (_, i) => String(i + 1)); }
 function mkChannels(fmt, n) { return labelsFor(fmt, n).map((label) => ({ label })); }
 function demoState() {
@@ -527,15 +531,14 @@ function armed(btn, label, action) {
 function fmtSelect(def) { return h('select', {}, Object.keys(FORMATS).map((k) => h('option', { value: k, text: FORMAT_NAMES[k], selected: k === def }))); }
 
 function addInputDialog() {
-  const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
-  const fmt = fmtSelect('stereo'), cnt = h('input', { type: 'number', min: 1, max: 64, value: 2 }); const err = errBox();
-  const sync = () => { const f = FORMATS[fmt.value]; if (f) cnt.value = f.length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = fmt.value !== 'custom'; };
-  fmt.onchange = sync; sync();
-  dialog({ title: t('addInTitle'), okText: t('create'), body: [field(t('name'), name), field(t('remark'), note),
-    h('div', { class: 'chgrid' }, field(t('format'), fmt), field(t('channels'), cnt)), h('div', { class: 'hint', text: t('nmosHint') }), err],
-    onOk() { const nm = name.value.trim(); if (!nm) { err.textContent = t('needName'); return false; }
-      const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
-      S.inputs.push({ key, name: nm, note: note.value.trim(), status: 'online', collapsed: false, nmos: { sink: nm + ' / Receiver', sender: '', state: 'none', own: true }, channels: mkChannels(fmt.value, n) });
+  const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePhAuto') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
+  const cnt = h('input', { type: 'number', min: 1, max: 64, value: 2 }); const err = errBox(); const fmtHint = h('div', { class: 'hint' });
+  const count = () => Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1));
+  const sync = () => { fmtHint.textContent = t('fmtIs', autoFormatName(count())); }; cnt.addEventListener('input', sync); sync();
+  dialog({ title: t('addInTitle'), okText: t('create'), body: [field(t('name'), name, t('nameAutoHint')), field(t('remark'), note),
+    field(t('channels'), cnt), fmtHint, h('div', { class: 'hint', text: t('nmosHint') }), err],
+    onOk() { const n = count(); const auto = !name.value.trim(); const nm = auto ? 'Input ' + (S.inputs.length + 1) : name.value.trim(); const key = mkKey(S, nm);
+      S.inputs.push({ key, name: nm, name_auto: auto, note: note.value.trim(), status: 'online', collapsed: false, nmos: { sink: nm + ' / Receiver', sender: '', state: 'none', own: true }, channels: autoLabels(n).map((label) => ({ label })) });
       nmosPush('added', 'in', nm, n); save(); render(); } });
 }
 function addOutputDialog() {
@@ -549,7 +552,7 @@ function addOutputDialog() {
       S.outputs.push({ key, name: nm, note: note.value.trim(), status: 'online', channels: mkChannels(fmt.value, n).map((c) => ({ ...c, src: null })) }); nmosPush('added', 'out', nm, n); save(); render(); } });
 }
 function editDeviceDialog(kind, dev) {
-  const isIn = kind === 'in'; const name = h('input', { type: 'text', maxlength: NAME_MAX, value: dev.name }), note = h('textarea', { maxlength: 400 }); note.value = dev.note || '';
+  const isIn = kind === 'in'; const name = h('input', { type: 'text', maxlength: NAME_MAX, value: dev.name, placeholder: isIn ? t('namePhAuto') : '' }), note = h('textarea', { maxlength: 400 }); note.value = dev.note || '';
   const typed = dev.channels.map((c) => c.label); // names as typed, also for channels that are added or dropped while the dialog is open
   const cnt = h('input', { type: 'number', min: 1, max: 64, value: dev.channels.length });
   const grid = h('div', { class: 'chgrid' }); const impact = h('div', { class: 'hint warn' }); const err = errBox();
@@ -567,9 +570,10 @@ function editDeviceDialog(kind, dev) {
     dropMembers(kind, dev.key); nmosPush('removed', kind, dev.name, 0); save(); render(); });
   const copy = isIn ? null : h('button', { class: 'btn', type: 'button', text: t('copyOut'), onclick: () => { d.close(); copyOutputDialog(dev); } });
   const d = dialog({ title: isIn ? t('editIn') : t('editOut'), wide: true, okText: t('apply'), extraButtons: [del, copy],
-    body: [field(t('name'), name), field(t('remark'), note), field(t('channels'), cnt, t('chPush')), impact,
+    body: [field(t('name'), name, isIn ? t('nameAutoHint') : undefined), field(t('remark'), note), field(t('channels'), cnt, t('chPush')), impact,
       h('div', { class: 'fld' }, h('span', { text: t('chLabels') }), grid), err],
-    onOk() { const nm = name.value.trim(); if (!nm) { err.textContent = t('needName'); return false; }
+    onOk() { let nm = name.value.trim(); const auto = isIn && !nm; if (!nm && !auto) { err.textContent = t('needName'); return false; }
+      if (auto) nm = (dev.nmos.sender || '').trim().slice(0, NAME_MAX) || dev.name; if (isIn) dev.name_auto = auto || (dev.name_auto && nm === dev.name);
       const n = count(); dev.name = nm; dev.note = note.value.trim(); if (isIn) dev.nmos.sink = nm + ' / Receiver';
       // Change the channel count. Routes and tags of channels that are dropped are cleared.
       if (n < dev.channels.length) {
@@ -797,7 +801,7 @@ function render() {
     const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
       onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
     kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${chs.length}` },
-      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, NAME_MAX, (v) => { inp.name = v; inp.nmos.sink = v + ' / Receiver'; nmosPush('changed', 'in', v, inp.channels.length); })), status),
+      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, NAME_MAX, (v) => { inp.name = v; inp.name_auto = false; inp.nmos.sink = v + ' / Receiver'; nmosPush('changed', 'in', v, inp.channels.length); })), status),
       h('div', { class: 'nt', title: inp.note || '', text: inp.note || '' }), srcLine(inp),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')))));
   });
