@@ -37,6 +37,8 @@ spec:
             - { name: NMOS_LABEL, value: "Audio Cross" }
             - { name: NMOS_REGISTRY_ADDRESS, value: "registry.example.com" }
             - { name: MXL_DOMAIN_SCAN_PATH, value: "/dev/shm/mxl" }   # TODO_ confirm path
+            - { name: MXL_ENABLED, value: "true" }                    # false: mock, no audio
+            - { name: MXL_OUTPUT_DOMAIN_DIR, value: "/dev/shm/mxl-cross" }   # TODO_ confirm; tmpfs, writable by user 1000
             - { name: STATE_DIR, value: "/config" }
             - { name: SHUTDOWN_TIMEOUT_S, value: "TODO_" }
             - { name: LOG_LEVEL, value: "info" }

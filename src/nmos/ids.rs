@@ -8,6 +8,10 @@ fn derive(seed: &str, kind: &str, key: &str) -> Uuid {
     Uuid::new_v5(&NAMESPACE, format!("{seed}/{kind}/{key}").as_bytes())
 }
 
+/// Id of the MXL domain this function writes to (default for `MXL_OUTPUT_DOMAIN_ID`).
+pub fn output_domain(seed: &str) -> Uuid {
+    derive(seed, "mxl-domain", "")
+}
 pub fn node(seed: &str) -> Uuid {
     derive(seed, "node", "")
 }

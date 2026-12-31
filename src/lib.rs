@@ -1,6 +1,11 @@
 pub mod api;
+pub mod audio;
 pub mod config;
 pub mod engine;
+pub mod meters;
 pub mod model;
 pub mod mxl;
+pub mod mxl_config;
+pub mod mxl_raw;
+pub mod mxl_real;
 pub mod nmos;

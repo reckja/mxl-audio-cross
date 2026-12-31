@@ -27,11 +27,11 @@ The function is an audio crosspoint on MXL. It reads MXL audio flows (inputs) an
 ## 4. Channel count change
 
 1. The sender or receiver ID MUST stay the same when the channel count changes (deviation D1, owner decision 2026-12-31).
-2. The MXL channel count is fixed per flow (V3). The function MUST therefore replace the MXL flow behind the same sender. The flow ID MAY change; `TODO_` whether it does.
+2. The MXL channel count is fixed per flow (V3). The function MUST therefore replace the MXL flow behind the same sender. The flow ID does not change: it is derived from the key (section 13). `TODO_` owner: confirm.
 3. The IS-04 resources (sender, flow, source, or receiver) MUST be updated in the registry at once.
 4. IS-05 connections to a changed sender MAY be dropped by the peer; the function MUST NOT claim otherwise. `TODO_` behaviour of connected receivers.
 5. Routes and tags of removed channels MUST be cleared. Routes of kept channels MUST be kept.
-6. During the replacement the output MUST send silence or nothing; it MUST NOT send a mix of old and new layout.
+6. During the replacement the output MUST send silence or nothing; it MUST NOT send a mix of old and new layout. The old flow ends first, then the new one starts (a gap of a few milliseconds).
 
 ## 5. Scenes
 
@@ -75,7 +75,7 @@ Full list in `docs/api.md`.
 ## 10. Shutdown
 
 1. On SIGTERM or SIGINT the function MUST stop taking new changing calls, stop the audio, deregister from NMOS and end within `SHUTDOWN_TIMEOUT_S`.
-2. If `MXL_CLEANUP_ON_EXIT` is on, it MUST remove the MXL flows it made. Else it MUST leave them.
+2. If `MXL_CLEANUP_ON_EXIT` is on, it MUST remove its own MXL domain (and so the flows it made), and only a domain whose `domain_def.json` has its own id. Else it MUST leave them. Either way the audio thread is stopped and the writers are released first.
 3. The exit code MUST be 0 after a clean stop.
 
 ## 11. Process and container
@@ -88,3 +88,23 @@ Full list in `docs/api.md`.
 ## 12. Out of scope
 
 Mixing, gain, delay, sample-rate conversion, recording, playback of files, WebRTC listening in the backend core (later), IS-08.
+
+## 13. MXL binding
+
+Platform contract V2 and V12. Switched on by `MXL_ENABLED=true`; else a mock runs and no audio moves.
+
+1. Audio flows are float32, 48000/1 Hz, one ring buffer per channel, a fixed number of channels per flow. A sample index is `TAI time * 48000` (`mxlTimestampToIndex`).
+2. The function MUST write only into its own domain (`MXL_OUTPUT_DOMAIN_DIR`, id `MXL_OUTPUT_DOMAIN_ID`). It MUST NOT write into any other domain. It MUST refuse to start if that directory holds a `domain_def.json` with another id, or is not empty and has none. It MUST NOT overwrite an existing `domain_def.json`.
+3. Every output has one flow. Its flow id, source id and device id are the UUIDv5 values the NMOS side uses (`nmos::ids`), so `mxl_flow_id` of the sender is the real flow. The flow definition has the label and the group hint `<NMOS_LABEL>:<output name>`. `maxCommitBatchSizeHint` is the block size. The history of the domain is `MXL_HISTORY_DURATION_NS` (written to `options.json`).
+4. Inputs are read from the domain of the IS-05 connection. The domain directory is found under `MXL_DOMAIN_SCAN_PATH` by the `id` in its `domain_def.json`, else by its directory name (`TODO_` confirm with the platform). Input domains are only read.
+5. One audio thread (`std::thread`) works in blocks of `MXL_COMMIT_SAMPLES` samples. For the block ending at index `E` it reads all connected inputs at `E` and writes all outputs at `E`. Input and output samples with the same index are the same sample. The block is processed `lag` samples after its end time; `lag` is `MXL_LATENCY_SAMPLES`, but at least the commit size of every connected input plus 1 ms.
+6. Section 2.7 applies to this thread without exception. Topology changes (flows, readers, routing, meters) are built by the control side and published with one atomic pointer store; the audio thread takes a new plan at a block boundary. The audio thread MUST NOT release an MXL reader or writer: the control side does.
+7. An input flow that cannot be read in a block (not written yet, too old, gone) gives silence for that block and is counted. An input with a different channel count than its flow uses the smaller number; the rest is silence. `TODO_` NMOS-level rejection of such a connection.
+8. A thread that wakes a whole block late counts a late block. One that is 1/4 of the history late skips ahead (a gap in the output flows) and counts a resync.
+9. `PLAYER_RT_PRIORITY` (1 to 49) asks for `SCHED_FIFO` for the audio thread. If the kernel refuses, the thread runs with normal scheduling and the state is reported.
+10. At start the function checks `CLOCK_TAI - CLOCK_REALTIME = 37 s`. If not, it logs an error, reports `tai_ok = false` and starts anyway.
+11. Meters: peak per flat input and output channel, scale 0 (-60 dBFS) to 1 (0 dBFS), updated per block by the audio thread with atomics.
+
+## Latency (measured)
+
+The cross SHOULD add no more than one block plus the read lag. Measured with real libmxl on a quiet test system (240-sample blocks): mean 288 samples (6.0 ms), minimum 240, maximum 480. Every routed channel has the same delay. Values under load and on the platform are `TODO_`.

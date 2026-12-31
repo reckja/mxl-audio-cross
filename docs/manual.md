@@ -117,3 +117,16 @@ The draft of the whole API is in `docs/api.md`. **The demo has no server.** In t
 ## Demo and backend
 
 Opened from the function itself, the page works on the real state: every change is saved on the server and changes from other clients (scene recall by API, a second browser) appear at once. Opened anywhere else (file, preview) it is a demo with mock data in this browser. In both cases meters and listening are still simulated until the MXL integration is tested.
+
+## Latency
+
+The matrix adds about **6 ms** of audio delay on average (measured with real libmxl: 240-sample blocks, source committing in real time, normal scheduling, 2 cores, no load).
+
+| Measure | Min | Mean | Max |
+| --- | --- | --- | --- |
+| Added by the cross (input head to output head) | 240 samples (5.0 ms) | 288 samples (6.0 ms) | 480 samples (10.0 ms) |
+
+- The delay comes from the block size (`MXL_COMMIT_SAMPLES`, default 240 samples = 5 ms) plus the lag `MXL_LATENCY_SAMPLES` that keeps reads behind the writer. A smaller block size lowers it and costs CPU.
+- Not part of the number: the delay of the sender before the cross and of the receiver after it.
+- Not measured yet: under load, with `SCHED_FIFO` on the platform, on real hardware. Treat 6 ms as the figure of a quiet test system until the platform test confirms it.
+- Fixed per setting: the delay is the same for every routed channel, so channels stay in phase with each other.

@@ -5,6 +5,8 @@ use mxl_audio_cross::{
     engine::Router,
     model::State,
     mxl::{self, MxlIo},
+    mxl_config::MxlConfig,
+    mxl_real::RealMxl,
     nmos::{NmosConfig, NmosNode},
 };
 use std::future::IntoFuture;
@@ -53,10 +55,6 @@ async fn run(cfg: Config) -> Result<i32> {
     let app = api::App::new(state.clone(), cfg.api_token.clone(), Some(state_file));
     let router = Router::new(&state);
 
-    // TODO_: replace the mock by the libmxl binding (FFI). Until then no real MXL flow exists.
-    let mxl: Arc<dyn MxlIo> = Arc::new(mxl::MockMxl::default());
-    mxl.apply_outputs(&mxl::output_flows(&state))?;
-
     // NMOS: every input is a receiver, every output a sender; changes go to the registry at once (V3, V4).
     let ncfg = match NmosConfig::from_env() {
         Ok(c) => c,
@@ -65,6 +63,33 @@ async fn run(cfg: Config) -> Result<i32> {
             return Ok(EXIT_CONFIG);
         }
     };
+    let mcfg = match MxlConfig::from_env(&ncfg.seed) {
+        Ok(c) => c,
+        Err(e) => {
+            tracing::error!("MXL configuration: {e:#}");
+            return Ok(EXIT_CONFIG);
+        }
+    };
+    // MXL_ENABLED=true: the real libmxl and the audio thread. Otherwise the mock, so the container starts without libmxl.
+    let (mxl, engine): (
+        Arc<dyn MxlIo>,
+        Option<Arc<mxl_audio_cross::audio::EngineStats>>,
+    ) = if mcfg.enabled {
+        match RealMxl::new(mcfg) {
+            Ok((m, stats)) => (m, Some(stats)),
+            Err(e) => {
+                tracing::error!("MXL start failed: {e:#}");
+                return Ok(EXIT_CONFIG);
+            }
+        }
+    } else {
+        tracing::warn!("MXL_ENABLED is not true: no audio moves (mock)");
+        (Arc::new(mxl::MockMxl::default()), None)
+    };
+    *app.engine.write().unwrap() = Some(mxl.clone());
+    if let Err(e) = apply_mxl(&mxl, &state).await {
+        tracing::error!("MXL apply failed: {e:#}");
+    }
     let nmos_port = ncfg.port;
     let node_has_registry = ncfg.registry.is_some();
     let registry_label = ncfg.registry.as_ref().map(|(h, p)| format!("{h}:{p}"));
@@ -122,12 +147,20 @@ async fn run(cfg: Config) -> Result<i32> {
         let (m, mut acts) = (mxl.clone(), node.subscribe_activations());
         tokio::spawn(async move {
             while let Ok(a) = acts.recv().await {
-                if let Err(e) = m.attach_input(
-                    &a.input_key,
-                    a.mxl_domain_id.as_deref(),
-                    a.mxl_flow_id.as_deref(),
-                ) {
-                    tracing::error!("MXL attach failed: {e:#}");
+                // Opening a flow touches files: not on the async threads.
+                let m = m.clone();
+                let res = tokio::task::spawn_blocking(move || {
+                    m.attach_input(
+                        &a.input_key,
+                        a.mxl_domain_id.as_deref(),
+                        a.mxl_flow_id.as_deref(),
+                    )
+                })
+                .await;
+                match res {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => tracing::error!("MXL attach failed: {e:#}"),
+                    Err(e) => tracing::error!("MXL attach task failed: {e}"),
                 }
             }
         });
@@ -149,7 +182,7 @@ async fn run(cfg: Config) -> Result<i32> {
         while changes.changed().await.is_ok() {
             let s = changes.borrow_and_update().clone();
             r2.apply(&s);
-            if let Err(e) = m2.apply_outputs(&mxl::output_flows(&s)) {
+            if let Err(e) = apply_mxl(&m2, &s).await {
                 tracing::error!("MXL apply failed: {e:#}");
             }
             if let Err(e) = n2.sync(&s).await {
@@ -171,10 +204,16 @@ async fn run(cfg: Config) -> Result<i32> {
     // V7: ready once the outputs are served and, with a registry configured, the node is registered.
     {
         let (app, node, needs_registry) = (app.clone(), node.clone(), node_has_registry);
+        let engine = engine.clone();
         tokio::spawn(async move {
             loop {
-                app.ready
-                    .store(!needs_registry || node.is_registered(), Ordering::Relaxed);
+                let mxl_up = engine
+                    .as_ref()
+                    .is_none_or(|e| e.running.load(Ordering::Relaxed));
+                app.ready.store(
+                    mxl_up && (!needs_registry || node.is_registered()),
+                    Ordering::Relaxed,
+                );
                 tokio::time::sleep(Duration::from_secs(1)).await;
             }
         });
@@ -196,7 +235,19 @@ async fn run(cfg: Config) -> Result<i32> {
     let _ = tx.send(());
     let _ = hb_tx.send(true);
     node.shutdown().await; // deregisters the node (V8)
-                           // TODO_: remove the MXL domain with MXL_CLEANUP_ON_EXIT.
+    {
+        // Stops the audio thread, releases the flows, removes the own domain with MXL_CLEANUP_ON_EXIT.
+        let m = mxl.clone();
+        let _ = tokio::task::spawn_blocking(move || m.shutdown()).await;
+    }
     let _ = tokio::time::timeout(Duration::from_secs(cfg.shutdown_timeout_s), server).await;
     Ok(EXIT_SIGTERM)
+}
+
+/// Apply the routing state to MXL (opens and closes flows: off the async threads).
+async fn apply_mxl(mxl: &Arc<dyn MxlIo>, state: &State) -> Result<()> {
+    let (m, s) = (mxl.clone(), state.clone());
+    tokio::task::spawn_blocking(move || m.apply_state(&s))
+        .await
+        .context("MXL apply task")?
 }

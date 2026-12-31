@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # bindgen (build of the official MXL Rust bindings) needs libclang.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libclang-dev
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -26,12 +28,12 @@ jobs:
       - run: cargo test --all
 
   mxl-integration:
-    # TODO_: switched off until the libmxl FFI and its #[ignore] tests exist, and until scripts/build-mxl.sh
-    # installs the libmxl dependencies (stduuid was missing in the first run). Then remove this line.
-    if: false
+    # Builds libmxl at the pinned commit (scripts/build-mxl.sh) and runs the #[ignore] tests against it.
+    # Checked locally in a sandbox; not yet seen green on GitHub (TODO_: confirm on the first run).
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libclang-dev
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Cache libmxl
@@ -39,14 +41,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /opt/mxl
-          key: libmxl-${{ env.MXL_REVISION }}-${{ hashFiles('scripts/build-mxl.sh') }}
+          key: libmxl-${{ env.MXL_REVISION }}-${{ hashFiles('scripts/build-mxl.sh', 'scripts/vcpkg-overlay/**') }}
       - name: Build libmxl
         if: steps.mxl-cache.outputs.cache-hit != 'true'
         run: sudo MXL_REVISION="$MXL_REVISION" scripts/build-mxl.sh /opt/mxl
       - name: Integration tests (need libmxl)
         env:
           LD_LIBRARY_PATH: /opt/mxl/lib
-        run: cargo test -- --ignored --test-threads=1
+        run: cargo test --test mxl_integration -- --ignored --test-threads=1 --nocapture
 
   image:
     runs-on: ubuntu-latest
