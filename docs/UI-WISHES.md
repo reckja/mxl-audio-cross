@@ -8,7 +8,7 @@ Collected before building (2026-12-31). `Done` means it is in the first draft on
 | --- | --- | --- |
 | 1 | Grid in the style of [nmos_crosspoint](https://github.com/3dmedium/nmos_crosspoint), audio only | Done |
 | 2 | Create inputs and outputs dynamically, with channels and assignment | Done |
-| 3 | Common channel formats as templates | Done (Mono, Stereo, LCR, 5.1, 7.1, 16 ch, Custom) |
+| 3 | Common channel formats as templates | Done (Mono, Stereo, LCR, 5.1, 5.1.4, 7.1, 7.1.4, 8 ch, 16 ch, Custom) |
 | 4 | Listen over WebRTC at input and output, per channel | Draft: test tone, WHEP missing |
 | 5 | Something lighter than a level meter | Done: signal lamps (simulated) |
 | 6 | Dark mode; light; automatic | Done |

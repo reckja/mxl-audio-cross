@@ -7,7 +7,7 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 ## Schnellstart
 
 1. **+ Von MXL** fügt einen Eingang hinzu, eine Quelle: einen Flow aus der Registry wählen (oder noch keinen), Namen und Bemerkung eingeben.
-2. **+ Nach MXL** legt einen Ausgang an, einen neuen Sender: Name, Format (Mono, Stereo, LCR, 5.1, 7.1, 16 ch oder Custom) und Kanalzahl.
+2. **+ Nach MXL** legt einen Ausgang an, einen neuen Sender: Name, Format (Mono, Stereo, LCR, 5.1, 5.1.4, 7.1, 7.1.4, 8 ch, 16 ch oder Custom) und Kanalzahl.
 3. Klicke einen **Kreuzpunkt** (den Kreis, wo sich eine Eingangsspalte oben und eine Ausgangszeile treffen), um diesen Eingangskanal auf diesen Ausgangskanal zu legen. Nochmals klicken löscht ihn.
 4. Mit den **Kopfhörern** im Spalten- oder Zeilenkopf hörst du einen Kanal ab.
 5. Speichere das Routing als **Szene**, um es später abzurufen.
