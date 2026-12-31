@@ -627,7 +627,7 @@ function render() {
     const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
       onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
     kids.push(h('div', { class: 'left igrp' + (off ? ' row-off' : '') },
-      h('div', { class: 'txt' }, h('div', { class: 'nm', title: inp.name }, h('span', { text: inp.name }), status), h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' })),
+      h('div', { class: 'txt', style: 'cursor:pointer', title: t('fold'), onclick: (e) => { if (e.target.closest('.status')) return; inp.collapsed = !inp.collapsed; save(); render(); } }, h('div', { class: 'nm', title: inp.name }, h('span', { text: inp.name }), status), h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' })),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')),
         h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'in', key: inp.key }) }, icon('tag'))),
       foldBtn(inp)));
