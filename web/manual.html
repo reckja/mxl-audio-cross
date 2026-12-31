@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual</title>
+<meta name="claude:search" content="Manual of the MXL Audio Cross WebUI, rendered from Markdown in English and German with a table of contents.">
+<link rel="icon" href="data:,">
+<style>
+/* Same tokens as index.html (aPlay docs/DESIGN.md). Hex values only in these blocks. */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg:#09090b; --panel:#18181b; --raised:#27272a; --line:#27272a; --line2:#52525b;
+  --text:#fafafa; --dim:#a1a1aa; --edit:#6aa5ff; --pri:#fafafa; --pri-fg:#18181b;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:#ffffff; --panel:#fafafa; --raised:#f4f4f5; --line:#e4e4e7; --line2:#a1a1aa;
+  --text:#09090b; --dim:#52525b; --edit:#1f5fd0; --pri:#18181b; --pri-fg:#fafafa;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg:#ffffff; --panel:#fafafa; --raised:#f4f4f5; --line:#e4e4e7; --line2:#a1a1aa;
+    --text:#09090b; --dim:#52525b; --edit:#1f5fd0; --pri:#18181b; --pri-fg:#fafafa;
+  }
+}
+:root { --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.55 var(--font); transition: background-color 120ms, color 120ms; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar .grow { flex: 1; }
+.btn { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; background: var(--raised); border: 1px solid var(--line2); border-radius: 6px; color: inherit; font: inherit; cursor: pointer; }
+.btn[aria-pressed="true"] { background: var(--pri); color: var(--pri-fg); border-color: var(--pri); }
+.btn:focus-visible, a:focus-visible { outline: 2px solid var(--edit); outline-offset: 1px; }
+.seg { display: inline-flex; } .seg .btn { border-radius: 0; margin-left: -1px; } .seg .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg .btn:last-child { border-radius: 0 6px 6px 0; }
+.wrap { display: flex; max-width: 1100px; margin: 0 auto; }
+nav { position: sticky; top: 45px; align-self: flex-start; width: 240px; max-height: calc(100vh - 45px); overflow: auto; padding: 16px 12px 16px 16px; font-size: 13px; }
+nav a { display: block; padding: 3px 0; color: var(--dim); text-decoration: none; }
+nav a:hover { color: var(--text); } nav a.h3 { padding-left: 12px; }
+main { flex: 1; min-width: 0; padding: 8px 24px 80px; }
+h1 { font-size: 26px; } h2 { font-size: 18px; margin-top: 32px; padding-bottom: 4px; border-bottom: 1px solid var(--line); } h3 { font-size: 15px; }
+a { color: var(--edit); }
+code { font-family: var(--mono); font-size: 12.5px; background: var(--raised); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--raised); padding: 10px 12px; border-radius: 8px; overflow: auto; } pre code { background: none; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; } th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; } th { background: var(--panel); }
+blockquote { margin: 12px 0; padding: 4px 14px; border-left: 3px solid var(--edit); background: var(--panel); border-radius: 0 6px 6px 0; }
+hr { border: 0; border-top: 1px solid var(--line); }
+#err { color: var(--dim); padding: 24px; }
+@media (max-width: 760px) { nav { display: none; } }
+@media print { .bar, nav { display: none; } main { padding: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <strong id="ttl">Manual</strong><span class="grow"></span>
+  <span class="seg" id="segTheme"></span><span class="seg" id="segLang"></span>
+  <button class="btn" id="print"></button>
+</div>
+<div class="wrap"><nav id="toc"></nav><main id="doc"></main></div>
+<script>
+(() => {
+'use strict';
+const THEME_KEY = 'mxl-audio-cross-theme', LANG_KEY = 'mxl-audio-cross-lang';
+const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* blocked */ } };
+const $ = (s) => document.querySelector(s);
+const TXT = { en: { title: 'Manual', print: 'Print / PDF', auto: 'Auto', light: 'Light', dark: 'Dark', fail: 'The manual could not be loaded. Serve the repository folder over HTTP (see README) and open web/index.html.' },
+              de: { title: 'Handbuch', print: 'Drucken / PDF', auto: 'Auto', light: 'Hell', dark: 'Dunkel', fail: 'Das Handbuch konnte nicht geladen werden. Den Repo-Ordner per HTTP ausliefern (siehe README) und web/index.html öffnen.' } };
+let lang = new URLSearchParams(location.search).get('lang') || get(LANG_KEY) || 'en'; if (!TXT[lang]) lang = 'en';
+
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^\p{L}\p{N}]+/g, '-').replace(/^-+|-+$/g, '');
+function inline(s) {
+  const codes = []; s = s.replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  s = esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => { const safe = /^(https?:|#|[\w./-]+\.md)/i.test(u); const href = u.replace(/^manual(\.de)?\.md$/, (m, de) => `?lang=${de ? 'de' : 'en'}`);
+      return safe ? `<a href="${href}"${/^https?:/i.test(u) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>` : t; });
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[+i])}</code>`);
+}
+function md(src) {
+  const lines = src.replace(/\r/g, '').split('\n'); const out = []; const toc = []; let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); i++; out.push(`<pre><code>${esc(buf.join('\n'))}</code></pre>`); continue; }
+    let m = /^(#{1,3})\s+(.*)$/.exec(l);
+    if (m) { const n = m[1].length, id = slug(m[2]); if (n > 1) toc.push({ n, id, t: m[2].replace(/[*`]/g, '') }); out.push(`<h${n} id="${id}">${inline(m[2])}</h${n}>`); i++; continue; }
+    if (/^---+\s*$/.test(l)) { out.push('<hr>'); i++; continue; }
+    if (/^>\s?/.test(l)) { const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, '')); out.push(`<blockquote>${inline(buf.join(' '))}</blockquote>`); continue; }
+    if (/^\|/.test(l) && /^\|[\s|:-]+\|?\s*$/.test(lines[i + 1] || '')) {
+      const row = (r) => r.replace(/^\||\|\s*$/g, '').split('|').map((c) => c.trim()); const head = row(l); i += 2; const body = [];
+      while (i < lines.length && /^\|/.test(lines[i])) body.push(row(lines[i++]));
+      out.push(`<table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`); continue; }
+    m = /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(l);
+    if (m) { const ord = /\d/.test(m[2]); const items = []; while (i < lines.length && (m = /^(\s*)([-*]|\d+\.)\s+(.*)$/.exec(lines[i]))) { let t = m[3]; i++; while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*([-*]|\d+\.)\s/.test(lines[i])) t += ' ' + lines[i++].trim(); items.push(t); }
+      out.push(`<${ord ? 'ol' : 'ul'}>${items.map((t) => `<li>${inline(t)}</li>`).join('')}</${ord ? 'ol' : 'ul'}>`); continue; }
+    if (!l.trim()) { i++; continue; }
+    const buf = [l]; i++; while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|```|>|\||\s*([-*]|\d+\.)\s|---)/.test(lines[i])) buf.push(lines[i++]);
+    out.push(`<p>${inline(buf.join(' '))}</p>`);
+  }
+  return { html: out.join('\n'), toc };
+}
+async function load() {
+  document.documentElement.lang = lang; $('#ttl').textContent = TXT[lang].title; document.title = TXT[lang].title; $('#print').textContent = TXT[lang].print;
+  [...$('#segTheme').children].forEach((b) => { b.textContent = TXT[lang][b.dataset.v]; });
+  [...$('#segLang').children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === lang)));
+  try { const f = lang === 'de' ? 'manual.de.md' : 'manual.md'; let r = await fetch(`../docs/${f}`, { cache: 'no-cache' }); if (!r.ok) r = await fetch(`docs/${f}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+    const { html, toc } = md(await r.text()); $('#doc').innerHTML = html;
+    $('#toc').innerHTML = toc.map((t) => `<a class="h${t.n}" href="#${t.id}">${esc(t.t)}</a>`).join('');
+    if (location.hash) { const e = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (e) e.scrollIntoView(); }
+  } catch (e) { $('#doc').innerHTML = `<p id="err">${esc(TXT[lang].fail)}</p>`; }
+}
+function applyTheme(mode) { const r = document.documentElement; if (mode === 'light' || mode === 'dark') r.setAttribute('data-theme', mode); else r.removeAttribute('data-theme');
+  [...$('#segTheme').children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === mode))); }
+for (const v of ['auto', 'light', 'dark']) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.v = v; b.onclick = () => { set(THEME_KEY, v); applyTheme(v); }; $('#segTheme').append(b); }
+for (const v of ['en', 'de']) { const b = document.createElement('button'); b.className = 'btn'; b.dataset.v = v; b.textContent = v.toUpperCase(); b.onclick = () => { lang = v; set(LANG_KEY, v); history.replaceState(null, '', `?lang=${v}`); load(); }; $('#segLang').append(b); }
+$('#print').onclick = () => window.print();
+// The main window changes the theme: follow it live.
+window.addEventListener('storage', (e) => { if (e.key === THEME_KEY) applyTheme(e.newValue || 'auto'); });
+applyTheme(get(THEME_KEY) || 'auto'); load();
+})();
+</script>
+</body>
+</html>
