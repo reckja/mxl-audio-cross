@@ -104,7 +104,7 @@ async function load() {
   document.documentElement.lang = lang; $('#ttl').textContent = TXT[lang].title; document.title = TXT[lang].title; $('#print').textContent = TXT[lang].print;
   [...$('#segTheme').children].forEach((b) => { b.textContent = TXT[lang][b.dataset.v]; });
   [...$('#segLang').children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === lang)));
-  try { const r = await fetch(`../docs/${lang === 'de' ? 'manual.de.md' : 'manual.md'}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
+  try { const f = lang === 'de' ? 'manual.de.md' : 'manual.md'; let r = await fetch(`../docs/${f}`, { cache: 'no-cache' }); if (!r.ok) r = await fetch(`docs/${f}`, { cache: 'no-cache' }); if (!r.ok) throw new Error(r.status);
     const { html, toc } = md(await r.text()); $('#doc').innerHTML = html;
     $('#toc').innerHTML = toc.map((t) => `<a class="h${t.n}" href="#${t.id}">${esc(t.t)}</a>`).join('');
     if (location.hash) { const e = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (e) e.scrollIntoView(); }

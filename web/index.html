@@ -41,7 +41,7 @@
   --sel: color-mix(in srgb, var(--edit) 15%, transparent);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --infow: 252px; --h1: 92px; --h2: 116px;
+  --infow: 252px; --h1: 112px; --h2: 116px;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -144,6 +144,24 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .cell.off[aria-pressed="true"]::after { background: transparent; border: 2px dashed var(--standby); }
 .cell:focus-visible { outline-offset: -2px; z-index: 2; }
 
+/* Folded outputs, tag manager, copy */
+[hidden] { display: none !important; }
+.tagrow { display: flex; gap: 4px; overflow: hidden; flex-wrap: nowrap; min-height: 18px; }
+.ogrp .nmrow { display: flex; align-items: center; gap: 4px; }
+.ogrp .nmrow .nm { flex: 1; min-width: 0; }
+.ogrp .fold { width: 24px; height: 24px; min-height: 24px; }
+.ogrp.ocol { align-items: center; padding: 6px 2px; gap: 6px; border-left: 1px solid var(--line2); }
+.ocolh { justify-content: flex-end; }
+.sum { border-bottom: 1px solid var(--line); border-left: 1px solid var(--line2); height: var(--cw); display: flex; align-items: center; justify-content: center; background: var(--panel); }
+.sum.off { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 7px); }
+.sum i { width: 8px; height: 8px; border-radius: 50%; background: var(--edit); }
+.chk { display: flex; align-items: center; gap: 8px; }
+details.mem { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 8px; }
+details.mem summary { cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 28px; }
+details.mem .row { display: flex; gap: 6px; margin: 6px 0; }
+pre.code { margin: 0; padding: 8px 10px; background: var(--audio-groove); border: 1px solid var(--line2); border-radius: var(--radius); font-family: var(--mono); font-size: 12px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+#sceneActive { color: var(--text); }
+#sceneActive[data-dirty="true"] { border-color: var(--standby); color: var(--standby); }
 /* Lamps and listen */
 .lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--audio-groove); border: 1px solid var(--line2); flex: none; }
 .lamp[data-sig="1"] { background: var(--audio-level); border-color: var(--audio-level); box-shadow: 0 0 5px var(--audio-level); }
@@ -200,12 +218,19 @@ dialog form { display: flex; flex-direction: column; max-height: 90vh; }
     <button class="btn pri" id="btnAddIn"></button>
     <button class="btn pri" id="btnAddOut"></button>
   </span>
+  <span class="group">
+    <button class="btn" id="btnTags"></button>
+    <button class="btn" id="btnFoldAll"></button>
+    <button class="btn" id="btnUnfoldAll"></button>
+  </span>
   <span class="group" id="sceneBox">
     <span class="label" data-i="scenes"></span>
     <select class="in" id="sceneSel" style="width:150px"></select>
     <button class="btn" id="sceneRecall"></button>
     <button class="btn" id="sceneSave"></button>
     <button class="btn danger" id="sceneDel"></button>
+    <button class="btn" id="sceneApi">API</button>
+    <span class="chip" id="sceneActive" hidden></span>
   </span>
   <span class="stat" id="stat"></span>
   <span class="grow"></span>
@@ -242,6 +267,12 @@ const I18N = {
     resetDemo: 'Reset demo data', language: 'Language', closeBtn: 'Close', routeAria: 'Input {0} channel {1} to output {2} channel {3}',
     emptyMsg: 'No inputs or outputs yet. Add an input (a source flow) and an output (a new sender), then click a crosspoint.',
     noteSilence: 'Unrouted output channels carry silence.', outTools: 'Output tools', chNo: 'Channel {0}',
+    foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'Input', kOut: 'Output', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
+    copyOut: 'Copy as new output…', copyOutTitle: 'Copy «{0}» as new output', copySuffix: ' copy', copyRoutes: 'Copy the routes',
+    sceneActive: 'Scene', sceneModified: 'changed', via_ui: 'by UI', via_api: 'by API', sceneKeyHint: 'The scene gets a stable key. The API addresses the scene by this key, not by its name.',
+    apiTitle: 'Scene API', apiHint: 'A control system such as Sofie recalls a scene with one HTTP call. Replace host and port. The address uses the key of the scene.', apiRecall: 'Recall a scene',
+    apiList: 'List the scenes', apiDraft: 'Draft: names and paths are a proposal, see docs/api.md. The demo has no server; «Simulate» runs the same recall as the API would.',
+    apiCopy: 'Copy', copied: 'Copied', apiSim: 'Simulate API call (demo)',
   },
   de: {
     title: 'MXL Audio Cross', demo: 'Demo: Testdaten, kein Backend', addIn: '+ Eingang', addOut: '+ Ausgang', scenes: 'Szenen',
@@ -261,6 +292,12 @@ const I18N = {
     resetDemo: 'Demo-Daten zurücksetzen', language: 'Sprache', closeBtn: 'Schliessen', routeAria: 'Eingang {0} Kanal {1} auf Ausgang {2} Kanal {3}',
     emptyMsg: 'Noch keine Ein- oder Ausgänge. Füge einen Eingang (Quell-Flow) und einen Ausgang (neuer Sender) hinzu und klicke dann einen Kreuzpunkt.',
     noteSilence: 'Nicht belegte Ausgangskanäle führen Stille.', outTools: 'Ausgangs-Werkzeuge', chNo: 'Kanal {0}',
+    foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Eingang', kOut: 'Ausgang', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
+    copyOut: 'Als neuen Ausgang kopieren…', copyOutTitle: '«{0}» als neuen Ausgang kopieren', copySuffix: ' Kopie', copyRoutes: 'Belegungen mitkopieren',
+    sceneActive: 'Szene', sceneModified: 'geändert', via_ui: 'über UI', via_api: 'über API', sceneKeyHint: 'Die Szene bekommt einen stabilen Schlüssel. Die API spricht die Szene über diesen Schlüssel an, nicht über den Namen.',
+    apiTitle: 'Szenen-API', apiHint: 'Ein Leitsystem wie Sofie ruft eine Szene mit einem HTTP-Aufruf ab. Host und Port ersetzen. Die Adresse enthält den Schlüssel der Szene.', apiRecall: 'Szene abrufen',
+    apiList: 'Szenen auflisten', apiDraft: 'Entwurf: Namen und Pfade sind ein Vorschlag, siehe docs/api.md. Die Demo hat keinen Server; «Simulieren» führt denselben Abruf aus wie die API.',
+    apiCopy: 'Kopieren', copied: 'Kopiert', apiSim: 'API-Aufruf simulieren (Demo)',
   },
 };
 const FORMATS = { mono: ['M'], stereo: ['L', 'R'], lcr: ['L', 'R', 'C'], '5.1': ['L', 'R', 'C', 'LFE', 'Ls', 'Rs'],
@@ -308,24 +345,44 @@ const THEME_KEY = 'mxl-audio-cross-theme', LANG_KEY = 'mxl-audio-cross-lang', ST
 function labelsFor(fmt, n) { const f = FORMATS[fmt]; return f ? f.slice() : Array.from({ length: n }, (_, i) => String(i + 1)); }
 function mkChannels(fmt, n) { return labelsFor(fmt, n).map((label) => ({ label })); }
 function demoState() {
-  const s = { usedKeys: [], inputs: [], outputs: [], scenes: {}, settings: { fadeMs: 2 } };
+  const s = { usedKeys: [], usedSceneKeys: [], inputs: [], outputs: [], tags: [], scenes: {}, activeScene: null, settings: { fadeMs: 2 } };
   const addIn = (name, note, flow, fmt, n, status, labels) => { const key = mkKey(s, name); const ch = mkChannels(fmt, n); if (labels) labels.forEach((l, i) => { ch[i].label = l; });
-    s.inputs.push({ key, name, note, flow, status, collapsed: false, channels: ch, tags: [] }); return s.inputs.at(-1); };
+    s.inputs.push({ key, name, note, flow, status, collapsed: false, channels: ch }); return s.inputs.at(-1); };
   const mics = addIn('Studio A', 'Stage box A, hall microphones', 'Gateway 2110 A / Flow 1', 'custom', 8, 'online', ['Mic 1', 'Mic 2', 'Mic 3', 'Mic 4', 'Mic 5', 'Mic 6', 'Hall L', 'Hall R']);
-  mics.tags.push({ id: 't1', name: 'Hall', note: 'Ambience pair, keep low', ch: [6, 7] });
-  addIn('Playout', 'aPlay main output', 'aPlay / Out A', 'stereo', 2, 'online');
-  const rem = addIn('Remote 5.1', 'Contribution from the OB van', 'aPlay / Out B', '5.1', 6, 'online'); rem.tags.push({ id: 't2', name: 'Commentary', note: 'Commentator on C', ch: [2] });
+  const play = addIn('Playout', 'aPlay main output', 'aPlay / Out A', 'stereo', 2, 'online');
+  const rem = addIn('Remote 5.1', 'Contribution from the OB van', 'aPlay / Out B', '5.1', 6, 'online');
   addIn('Return feed', 'Currently not delivered', 'Gateway 2110 A / Flow 2', 'stereo', 2, 'missing');
-  const fl = { key: mkKey(s, 'Fairlight Rx'), name: 'Fairlight Rx', note: 'AES67 receiver of the console, 16 channels', status: 'online', channels: mkChannels('16', 16).map((c) => ({ ...c, src: null })), tags: [] };
-  const mon = { key: mkKey(s, 'Monitor'), name: 'Monitor', note: '', status: 'online', channels: mkChannels('stereo', 2).map((c) => ({ ...c, src: null })), tags: [] };
+  const fl = { key: mkKey(s, 'Fairlight Rx'), name: 'Fairlight Rx', note: 'AES67 receiver of the console, 16 channels', status: 'online', collapsed: false, channels: mkChannels('16', 16).map((c) => ({ ...c, src: null })) };
+  const mon = { key: mkKey(s, 'Monitor'), name: 'Monitor', note: '', status: 'online', collapsed: false, channels: mkChannels('stereo', 2).map((c) => ({ ...c, src: null })) };
   s.outputs.push(fl, mon);
   for (let i = 0; i < 6; i++) fl.channels[i].src = { in: mics.key, ch: i };
-  fl.channels[6].src = { in: s.inputs[1].key, ch: 0 }; fl.channels[7].src = { in: s.inputs[1].key, ch: 1 };
+  fl.channels[6].src = { in: play.key, ch: 0 }; fl.channels[7].src = { in: play.key, ch: 1 };
   fl.channels[8].src = { in: rem.key, ch: 2 };
-  mon.channels[0].src = { in: s.inputs[1].key, ch: 0 }; mon.channels[1].src = { in: s.inputs[1].key, ch: 1 };
-  fl.tags.push({ id: 't3', name: 'Mics', note: 'Spoken word', ch: [0, 1, 2, 3, 4, 5] });
+  mon.channels[0].src = { in: play.key, ch: 0 }; mon.channels[1].src = { in: play.key, ch: 1 };
+  // Tags are global: their members can sit on any input or output.
+  s.tags.push({ id: 't1', name: 'Hall', note: 'Ambience pair, keep low', members: [{ k: 'in', key: mics.key, ch: 6 }, { k: 'in', key: mics.key, ch: 7 }] });
+  s.tags.push({ id: 't2', name: 'Commentary', note: 'Commentator on C, follows to the console', members: [{ k: 'in', key: rem.key, ch: 2 }, { k: 'out', key: fl.key, ch: 8 }] });
+  s.tags.push({ id: 't3', name: 'Mics', note: 'Spoken word', members: [0, 1, 2, 3, 4, 5].flatMap((i) => [{ k: 'in', key: mics.key, ch: i }, { k: 'out', key: fl.key, ch: i }]) });
   return s;
 }
+// Older saved states kept tags per device and scenes by name. Lift them to the current shape.
+function migrate(s) {
+  s.tags = Array.isArray(s.tags) ? s.tags : []; s.usedSceneKeys = s.usedSceneKeys || []; s.activeScene = s.activeScene || null; s.scenes = s.scenes || {};
+  const lift = (dev, k) => { (dev.tags || []).forEach((tg) => { let g = s.tags.find((x) => x.name === tg.name);
+    if (!g) { g = { id: tg.id || 't' + Math.random().toString(36).slice(2, 7), name: tg.name, note: tg.note || '', members: [] }; s.tags.push(g); }
+    (tg.ch || []).forEach((ch) => g.members.push({ k, key: dev.key, ch })); }); delete dev.tags; };
+  s.inputs.forEach((d) => lift(d, 'in')); s.outputs.forEach((d) => lift(d, 'out'));
+  Object.keys(s.scenes).forEach((k) => { const v = s.scenes[k]; if (v && !v.map) s.scenes[k] = { name: k, map: v }; if (!s.usedSceneKeys.includes(k)) s.usedSceneKeys.push(k); });
+  return s;
+}
+function mkSceneKey(s, name) {
+  const base = String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'scene';
+  let key = base, i = 2; while (s.usedSceneKeys.includes(key)) key = base + '-' + i++;
+  s.usedSceneKeys.push(key); return key;
+}
+const tagsAt = (k, key, ch) => S.tags.filter((g) => g.members.some((m) => m.k === k && m.key === key && m.ch === ch));
+const tagChs = (g, k, key) => g.members.filter((m) => m.k === k && m.key === key).map((m) => m.ch);
+const dropMembers = (k, key) => { S.tags.forEach((g) => { g.members = g.members.filter((m) => !(m.k === k && m.key === key)); }); };
 function mkKey(s, name) {
   let base = String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
   let key = base, i = 2; while (s.usedKeys.includes(key)) key = base + '-' + i++;
@@ -334,6 +391,7 @@ function mkKey(s, name) {
 let S;
 try { S = JSON.parse(store.get(STATE_KEY) || 'null'); } catch (e) { S = null; }
 if (!S || !Array.isArray(S.inputs)) S = demoState();
+migrate(S);
 const save = () => store.set(STATE_KEY, JSON.stringify(S));
 const findIn = (k) => S.inputs.find((x) => x.key === k);
 const findOut = (k) => S.outputs.find((x) => x.key === k);
@@ -353,6 +411,7 @@ function applyLang(l) {
   document.querySelectorAll('[data-i]').forEach((e) => { e.textContent = t(e.dataset.i); });
   $('#sceneRecall').textContent = t('recall'); $('#sceneSave').textContent = t('save'); $('#sceneDel').textContent = t('del');
   $('#btnSet').replaceChildren(icon('sliders'), t('settings')); $('#btnManual').replaceChildren(icon('book'), t('manual'));
+  $('#btnTags').replaceChildren(icon('tag'), t('tags')); $('#btnFoldAll').textContent = t('foldAll'); $('#btnUnfoldAll').textContent = t('unfoldAll');
   [...$('#segTheme').children].forEach((b) => { b.textContent = t(b.dataset.v); });
   $('#monStop').title = t('monStop'); $('#monStop').setAttribute('aria-label', t('monStop')); $('#monHint').textContent = t('monHint');
   $('#conn').title = t('demo'); refreshScenes(); render(); updateMonitor();
@@ -396,7 +455,7 @@ function addInputDialog() {
     onOk() { const r = REGISTRY.find((x) => x.id === flow.value); const nm = name.value.trim() || (r ? r.label : '');
       if (!nm) { err.textContent = t('needFlowOrName'); return false; }
       const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
-      S.inputs.push({ key, name: nm, note: note.value.trim(), flow: r ? r.label : '', status: 'online', collapsed: false, channels: mkChannels(fmt.value, n), tags: [] }); save(); render(); } });
+      S.inputs.push({ key, name: nm, note: note.value.trim(), flow: r ? r.label : '', status: 'online', collapsed: false, channels: mkChannels(fmt.value, n) }); save(); render(); } });
 }
 function addOutputDialog() {
   const name = h('input', { type: 'text', maxlength: 40, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
@@ -406,7 +465,7 @@ function addOutputDialog() {
   dialog({ title: t('addOutTitle'), okText: t('create'), body: [field(t('name'), name), field(t('remark'), note), h('div', { class: 'chgrid' }, field(t('format'), fmt), field(t('channels'), cnt)), err],
     onOk() { const nm = name.value.trim(); if (!nm) { err.textContent = t('needName'); return false; }
       const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
-      S.outputs.push({ key, name: nm, note: note.value.trim(), status: 'online', channels: mkChannels(fmt.value, n).map((c) => ({ ...c, src: null })), tags: [] }); save(); render(); } });
+      S.outputs.push({ key, name: nm, note: note.value.trim(), status: 'online', channels: mkChannels(fmt.value, n).map((c) => ({ ...c, src: null })) }); save(); render(); } });
 }
 function editDeviceDialog(kind, dev) {
   const isIn = kind === 'in'; const name = h('input', { type: 'text', maxlength: 40, value: dev.name }), note = h('textarea', { maxlength: 400 }); note.value = dev.note || '';
@@ -416,28 +475,53 @@ function editDeviceDialog(kind, dev) {
   armed(del, t('del'), () => { d.close();
     if (isIn) { S.inputs = S.inputs.filter((x) => x !== dev); S.outputs.forEach((o) => o.channels.forEach((c) => { if (c.src && c.src.in === dev.key) c.src = null; })); }
     else S.outputs = S.outputs.filter((x) => x !== dev);
-    save(); render(); });
-  const d = dialog({ title: isIn ? t('editIn') : t('editOut'), wide: true, okText: t('apply'), extraButtons: [del],
+    dropMembers(kind, dev.key); save(); render(); });
+  const copy = isIn ? null : h('button', { class: 'btn', type: 'button', text: t('copyOut'), onclick: () => { d.close(); copyOutputDialog(dev); } });
+  const d = dialog({ title: isIn ? t('editIn') : t('editOut'), wide: true, okText: t('apply'), extraButtons: [del, copy],
     body: [field(t('name'), name), isIn && dev.flow ? h('div', { class: 'hint', text: `${t('sourceFlow')}: ${dev.flow}` }) : null, field(t('remark'), note),
       h('div', { class: 'fld' }, h('span', { text: t('chLabels') }), h('div', { class: 'chgrid' }, labels), h('span', { class: 'hint', text: isIn ? t('chFixedIn') : t('chFixed') })), err],
     onOk() { const nm = name.value.trim(); if (!nm) { err.textContent = t('needName'); return false; }
       dev.name = nm; dev.note = note.value.trim(); labels.forEach((l, i) => { dev.channels[i].label = l.querySelector('input').value.trim(); }); save(); render(); } });
 }
+// A different channel count is a new output (new flow, new sender): copy the old one, change the count.
+function copyOutputDialog(srcOut) {
+  const name = h('input', { type: 'text', maxlength: 40, value: srcOut.name + t('copySuffix') }), note = h('textarea', { maxlength: 400 }); note.value = srcOut.note || '';
+  const cnt = h('input', { type: 'number', min: 1, max: 64, value: srcOut.channels.length });
+  const routes = h('input', { type: 'checkbox', checked: true }); const err = errBox();
+  dialog({ title: t('copyOutTitle', srcOut.name), okText: t('create'),
+    body: [field(t('name'), name), field(t('remark'), note), field(t('channels'), cnt, t('chFixed')), h('label', { class: 'chk' }, routes, t('copyRoutes')), err],
+    onOk() { const nm = name.value.trim(); if (!nm) { err.textContent = t('needName'); return false; }
+      const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
+      const channels = Array.from({ length: n }, (_, i) => { const o = srcOut.channels[i]; return { label: o ? o.label : String(i + 1), src: routes.checked && o && o.src ? { ...o.src } : null }; });
+      S.outputs.splice(S.outputs.indexOf(srcOut) + 1, 0, { key, name: nm, note: note.value.trim(), status: 'online', collapsed: false, channels }); save(); render(); } });
+}
 function rangeText(chs) { const a = [...chs].sort((x, y) => x - y); const out = []; let i = 0;
   while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(i === j ? String(a[i] + 1) : `${a[i] + 1}–${a[j] + 1}`); i = j + 1; } return out.join(', '); }
-function tagsDialog(kind, dev) {
-  let tags = JSON.parse(JSON.stringify(dev.tags || []));
+// Tags are global. One tag can hold channels of any input or output.
+function tagsDialog(focus) {
+  let tags = JSON.parse(JSON.stringify(S.tags)); const open = new Set(focus ? [focus.k + '/' + focus.key] : []);
   const list = h('div', { class: 'db', style: 'padding:0' });
-  const redraw = () => { list.replaceChildren(...tags.map((tg) => {
+  const devs = () => [...S.inputs.map((dv) => ({ k: 'in', dev: dv })), ...S.outputs.map((dv) => ({ k: 'out', dev: dv }))];
+  const redraw = () => { list.replaceChildren(...(tags.length ? [] : [h('div', { class: 'hint', text: t('noTags') })]), ...tags.map((tg) => {
     const nm = h('input', { type: 'text', class: 'in', maxlength: 30, value: tg.name, placeholder: t('tagName'), oninput: () => { tg.name = nm.value; } });
     const nt = h('textarea', { class: 'in', maxlength: 400, placeholder: t('remarkPh'), oninput: () => { tg.note = nt.value; } }); nt.value = tg.note || '';
-    const pick = h('div', { class: 'chpick' }, dev.channels.map((c, i) => h('button', { type: 'button', class: 'btn mono', text: String(i + 1), title: chName(dev, i), 'aria-pressed': String(tg.ch.includes(i)),
-      onclick: (e) => { const b = e.currentTarget; if (tg.ch.includes(i)) tg.ch = tg.ch.filter((x) => x !== i); else tg.ch.push(i); b.setAttribute('aria-pressed', String(tg.ch.includes(i))); } })));
+    const members = devs().map(({ k, dev }) => {
+      const id = k + '/' + dev.key; const mine = () => tg.members.filter((m) => m.k === k && m.key === dev.key);
+      const setCh = (i, on) => { tg.members = tg.members.filter((m) => !(m.k === k && m.key === dev.key && m.ch === i)); if (on) tg.members.push({ k, key: dev.key, ch: i }); };
+      const cnt = h('span', { class: 'chip mono', text: String(mine().length) });
+      const btns = dev.channels.map((c, i) => h('button', { type: 'button', class: 'btn mono', text: String(i + 1), title: chName(dev, i), 'aria-pressed': String(mine().some((m) => m.ch === i)),
+        onclick: () => { setCh(i, !mine().some((m) => m.ch === i)); sync(); } }));
+      const sync = () => { btns.forEach((b, i) => b.setAttribute('aria-pressed', String(mine().some((m) => m.ch === i)))); cnt.textContent = String(mine().length); };
+      const all = h('button', { type: 'button', class: 'btn', text: t('all'), onclick: () => { dev.channels.forEach((_, i) => setCh(i, true)); sync(); } });
+      const none = h('button', { type: 'button', class: 'btn', text: t('none'), onclick: () => { dev.channels.forEach((_, i) => setCh(i, false)); sync(); } });
+      const det = h('details', { class: 'mem', open: open.has(id) }, h('summary', {}, h('span', { text: `${t(k === 'in' ? 'kIn' : 'kOut')} · ${dev.name}` }), cnt),
+        h('div', { class: 'row' }, all, none), h('div', { class: 'chpick' }, btns));
+      det.addEventListener('toggle', () => { if (det.open) open.add(id); else open.delete(id); }); return det; });
     const rm = h('button', { class: 'btn danger', type: 'button' }); armed(rm, t('delTag'), () => { tags = tags.filter((x) => x !== tg); redraw(); });
-    return h('div', { class: 'tagbox' }, field(t('tagName'), nm), field(t('tagNote'), nt), h('div', { class: 'fld' }, h('span', { text: t('tagCh') }), pick), h('div', {}, rm)); })); };
+    return h('div', { class: 'tagbox' }, field(t('tagName'), nm), field(t('tagNote'), nt), h('div', { class: 'fld' }, h('span', { text: t('tagCh') }), members), h('div', {}, rm)); })); };
   redraw();
-  dialog({ title: t('tagsOf', dev.name), wide: true, okText: t('apply'), extraButtons: [h('button', { class: 'btn', type: 'button', text: t('addTag'), onclick: () => { tags.push({ id: newId(), name: '', note: '', ch: [] }); redraw(); } })],
-    body: [list], onOk() { dev.tags = tags.filter((x) => x.name.trim()).map((x) => ({ ...x, name: x.name.trim() })); save(); render(); } });
+  dialog({ title: t('tagsMgr'), wide: true, okText: t('apply'), extraButtons: [h('button', { class: 'btn', type: 'button', text: t('addTag'), onclick: () => { tags.push({ id: newId(), name: '', note: '', members: [] }); redraw(); } })],
+    body: [list], onOk() { S.tags = tags.filter((x) => x.name.trim()).map((x) => ({ ...x, name: x.name.trim() })); save(); render(); } });
 }
 function settingsDialog() {
   const fade = h('input', { type: 'text', inputmode: 'decimal', value: String(S.settings.fadeMs) });
@@ -449,16 +533,41 @@ function settingsDialog() {
 }
 
 /* ---------- scenes ---------- */
+// A scene has a stable key (the API address) and a name for people. It holds the complete routing.
 function snapshot() { const m = {}; S.outputs.forEach((o) => o.channels.forEach((c, i) => { if (c.src) m[`${o.key}/${i}`] = `${c.src.in}/${c.src.ch}`; })); return m; }
+const sortKeys = (o) => Object.keys(o).sort().reduce((a, k) => { a[k] = o[k]; return a; }, {});
+function sceneList() { return Object.entries(S.scenes).map(([key, v]) => ({ key, name: v.name })).sort((a, b) => a.name.localeCompare(b.name)); }
+function sceneDirty() { const a = S.activeScene && S.scenes[S.activeScene.key]; return !!a && JSON.stringify(sortKeys(snapshot())) !== JSON.stringify(sortKeys(a.map)); }
 function refreshScenes() {
-  const sel = $('#sceneSel'), cur = sel.value; sel.replaceChildren(h('option', { value: '', text: t('sceneNone') }), ...Object.keys(S.scenes).sort().map((n) => h('option', { value: n, text: n })));
-  if (S.scenes[cur]) sel.value = cur; updateSceneButtons();
+  const sel = $('#sceneSel'), cur = sel.value; sel.replaceChildren(h('option', { value: '', text: t('sceneNone') }), ...sceneList().map((s) => h('option', { value: s.key, text: s.name })));
+  if (S.scenes[cur]) sel.value = cur; updateSceneButtons(); updateSceneActive();
 }
 function updateSceneButtons() { const has = !!$('#sceneSel').value; $('#sceneRecall').disabled = !has; $('#sceneDel').disabled = !has; }
-function recallScene(n) { const m = S.scenes[n]; if (!m) return;
+function updateSceneActive() { const a = S.activeScene && S.scenes[S.activeScene.key]; const e = $('#sceneActive');
+  if (!a) { e.textContent = ''; e.hidden = true; return; }
+  e.hidden = false; e.textContent = `${t('sceneActive')} «${a.name}» · ${t('via_' + S.activeScene.by)}${sceneDirty() ? ' · ' + t('sceneModified') : ''}`; e.dataset.dirty = String(sceneDirty()); }
+// The same function serves the UI and the API (by = 'ui' or 'api').
+function recallScene(key, by) { const sc = S.scenes[key]; if (!sc) return false; const m = sc.map;
   // A scene holds the complete routing. Output channels that are not in it become unrouted.
-  S.outputs.forEach((o) => o.channels.forEach((c, i) => { const v = m[`${o.key}/${i}`]; if (v) { const [k, ch] = [v.slice(0, v.lastIndexOf('/')), +v.slice(v.lastIndexOf('/') + 1)]; c.src = findIn(k) && findIn(k).channels[ch] ? { in: k, ch } : null; } else c.src = null; }));
-  save(); render(); }
+  S.outputs.forEach((o) => o.channels.forEach((c, i) => { const v = m[`${o.key}/${i}`]; if (v) { const k = v.slice(0, v.lastIndexOf('/')), ch = +v.slice(v.lastIndexOf('/') + 1); c.src = findIn(k) && findIn(k).channels[ch] ? { in: k, ch } : null; } else c.src = null; }));
+  S.activeScene = { key, by: by || 'ui' }; save(); render(); refreshScenes(); $('#sceneSel').value = key; updateSceneButtons(); return true; }
+function saveSceneDialog() { const cur = S.scenes[$('#sceneSel').value]; const nm = h('input', { type: 'text', maxlength: 40, value: cur ? cur.name : '' }); const err = errBox();
+  dialog({ title: t('saveScene'), okText: t('save').replace('…', ''), body: [field(t('sceneName'), nm), h('div', { class: 'hint', text: t('sceneKeyHint') }), err],
+    onOk() { const n = nm.value.trim(); if (!n) { err.textContent = t('needName'); return false; }
+      const ex = Object.keys(S.scenes).find((k) => S.scenes[k].name === n); const key = ex || mkSceneKey(S, n);
+      S.scenes[key] = { name: n, map: snapshot() }; S.activeScene = { key, by: 'ui' }; save(); refreshScenes(); $('#sceneSel').value = key; updateSceneButtons(); updateSceneActive(); } }); }
+function sceneApiDialog() {
+  const key = $('#sceneSel').value || '<key>'; const base = 'http://<host>:<port>/api/v1'; const url = `${base}/scenes/${key}/recall`;
+  const code = (txt) => { const b = h('button', { type: 'button', class: 'btn', text: t('apiCopy'), onclick: async () => { try { await navigator.clipboard.writeText(txt); b.textContent = t('copied'); } catch (e) { /* clipboard blocked */ } } });
+    return h('div', { class: 'fld' }, h('pre', { class: 'code', text: txt }), h('div', {}, b)); };
+  const sim = S.scenes[key] ? h('button', { class: 'btn', type: 'button', text: t('apiSim'), onclick: () => { d.close(); recallScene(key, 'api'); } }) : null;
+  const d = dialog({ title: t('apiTitle'), wide: true, okText: t('closeBtn'), extraButtons: [sim],
+    body: [h('div', { class: 'hint', text: t('apiHint') }), h('span', { class: 'label', text: t('apiRecall') }), code(`POST ${url}`),
+      h('span', { class: 'label', text: 'curl' }), code(`curl -X POST -H "Authorization: Bearer $TOKEN" -H "X-Source: sofie" ${url}`),
+      h('span', { class: 'label', text: t('apiList') }), code(`GET ${base}/scenes`), h('div', { class: 'hint', text: t('apiDraft') })] });
+}
+// Demo handle: lets you try the API path from the browser console, for example mxlCross.recall('hall-mics').
+window.mxlCross = { scenes: sceneList, recall: (key) => recallScene(key, 'api') };
 
 /* ---------- matrix ---------- */
 const CW = () => (matchMedia('(pointer: coarse)').matches ? 40 : 28);
@@ -473,30 +582,41 @@ function listenButton(kind, key, ch, labelKey) {
     title: t(labelKey, ch + 1), 'aria-label': t(labelKey, ch + 1), onclick: () => toggleListen(kind, key, ch) }, icon('headphones'));
   b.dataset.k = `${kind}/${key}/${ch}`; listenBtns.push(b); return b;
 }
-function tagChip(tg) { return h('span', { class: 'chip', title: tg.note ? `${tg.name}: ${tg.note}` : tg.name, text: tg.name }); }
+function tagChip(g, text) { return h('span', { class: 'chip', title: (g.note ? `${g.name}: ${g.note}` : g.name) + ` (${g.members.length})`, text: text || g.name }); }
+const NAV = { rows: 0, active: [] };
+const feeds = (o, inKey, ch) => o.channels.some((c) => c.src && c.src.in === inKey && (ch == null || c.src.ch === ch));
+const foldBtn = (obj, cls) => h('button', { class: 'btn sq fold ' + (cls || ''), type: 'button', title: t('fold'), 'aria-label': t('fold'), 'aria-expanded': String(!obj.collapsed),
+  onclick: () => { obj.collapsed = !obj.collapsed; save(); render(); } }, icon('chevron'));
 
 function render() {
   const sc = $('#scroll'); const sl = sc.scrollLeft, st = sc.scrollTop; const grid = $('#grid');
   inLamps.clear(); outLamps.clear(); listenBtns.length = 0;
   const cw = CW(); document.documentElement.style.setProperty('--cw', cw + 'px');
-  const cols = []; S.outputs.forEach((o) => { const n = o.channels.length; const w = Math.max(cw, Math.ceil(MIN_GROUP / n)); o.channels.forEach((c, j) => cols.push({ o, j, w, gs: j === 0 })); });
-  if (!S.inputs.length || !S.outputs.length) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('emptyMsg') })); updateStat(); return; }
+  // A folded output is one narrow column; an unfolded one has a column per channel.
+  const cols = [];
+  S.outputs.forEach((o) => {
+    if (o.collapsed) { cols.push({ o, j: -1, w: Math.max(cw, 64), gs: true, folded: true }); return; }
+    const n = o.channels.length; const w = Math.max(cw, Math.ceil(MIN_GROUP / n)); o.channels.forEach((c, j) => cols.push({ o, j, w, gs: j === 0 }));
+  });
+  if (!S.inputs.length || !S.outputs.length) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('emptyMsg') })); NAV.rows = 0; NAV.active = []; updateStat(); return; }
   grid.style.display = 'grid'; grid.style.gridTemplateColumns = `var(--infow) ${cols.map((c) => c.w + 'px').join(' ')}`; grid.style.gridTemplateRows = 'var(--h1) var(--h2)';
   const kids = [];
   kids.push(h('div', { class: 'hdr corner' }, h('span', { class: 'label', text: t('corner') }), h('span', { class: 'hint', text: t('noteSilence') })));
   S.outputs.forEach((o) => {
     const routed = o.channels.filter((c) => c.src).length;
+    const chip = h('span', { class: 'chip mono', title: o.name, text: `${routed}/${o.channels.length}` });
+    if (o.collapsed) { kids.push(h('div', { class: 'hdr ogrp ocol' }, foldBtn(o), chip)); return; }
     const clr = h('button', { class: 'btn sq', type: 'button', title: t('clear'), 'aria-label': t('clear') }, icon('x')); armed2(clr, () => { o.channels.forEach((c) => { c.src = null; }); save(); render(); });
+    const tagChips = S.tags.filter((g) => tagChs(g, 'out', o.key).length).map((g) => tagChip(g, `${g.name} ${rangeText(tagChs(g, 'out', o.key))}`));
     kids.push(h('div', { class: 'hdr ogrp', style: `grid-column: span ${o.channels.length}` },
-      h('div', { class: 'nm', title: o.name, text: o.name }), h('div', { class: 'nt', title: o.note || '', text: o.note || '' }),
+      h('div', { class: 'nmrow' }, h('div', { class: 'nm', title: o.name, text: o.name }), foldBtn(o)), h('div', { class: 'nt', title: o.note || '', text: o.note || '' }),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('out', o) }, icon('edit')),
-        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog('out', o) }, icon('tag')), clr,
-        h('span', { class: 'chip mono', title: t('stat', '', '', routed, o.channels.length), text: `${routed}/${o.channels.length}` }),
-        o.tags.map((tg) => h('span', { class: 'chip', title: tg.note ? `${tg.name}: ${tg.note}` : tg.name, text: `${tg.name} ${rangeText(tg.ch)}` })))));
+        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'out', key: o.key }) }, icon('tag')), clr, chip), h('div', { class: 'tagrow' }, tagChips)));
   });
   cols.forEach((c) => {
+    if (c.folded) { kids.push(h('div', { class: 'hdr och gstart ocolh', title: c.o.name }, h('span', { class: 'vl', text: c.o.name }))); return; }
     const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); outLamps.set(`${c.o.key}/${c.j}`, lamp);
-    const tg = c.o.tags.filter((x) => x.ch.includes(c.j)).map((x) => x.name).join(', ');
+    const tg = tagsAt('out', c.o.key, c.j).map((x) => x.name).join(', ');
     kids.push(h('div', { class: 'hdr och' + (c.gs ? ' gstart' : ''), title: tg ? `${chName(c.o, c.j)} · ${tg}` : chName(c.o, c.j) },
       listenButton('out', c.o.key, c.j, 'listenOut'), lamp, h('span', { class: 'vl' }, chName(c.o, c.j), h('span', { class: 'n mono', text: ' ' + (c.j + 1) }))));
   });
@@ -508,40 +628,45 @@ function render() {
     kids.push(h('div', { class: 'left igrp' + (off ? ' row-off' : '') },
       h('div', { class: 'txt' }, h('div', { class: 'nm', title: inp.name }, h('span', { text: inp.name }), status), h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' })),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')),
-        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog('in', inp) }, icon('tag'))),
-      h('button', { class: 'btn sq fold', type: 'button', title: t('fold'), 'aria-label': t('fold'), 'aria-expanded': String(!inp.collapsed), onclick: () => { inp.collapsed = !inp.collapsed; save(); render(); } }, icon('chevron'))));
-    cols.forEach((c) => { const used = c.o.channels[c.j].src && c.o.channels[c.j].src.in === inp.key; kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') }, used ? h('i') : null)); });
+        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'in', key: inp.key }) }, icon('tag'))),
+      foldBtn(inp)));
+    cols.forEach((c) => { const used = c.folded ? feeds(c.o, inp.key) : (c.o.channels[c.j].src && c.o.channels[c.j].src.in === inp.key); kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') }, used ? h('i') : null)); });
     if (inp.collapsed) return;
     inp.channels.forEach((ch, i) => {
       const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); inLamps.set(`${inp.key}/${i}`, lamp);
-      const tg = inp.tags.filter((x) => x.ch.includes(i));
+      const tg = tagsAt('in', inp.key, i);
       kids.push(h('div', { class: 'left ich' + (off ? ' row-off' : ''), title: tg.map((x) => x.note ? `${x.name}: ${x.note}` : x.name).join('\n') },
-        lamp, h('span', { class: 'n mono', text: String(i + 1) }), h('span', { class: 'lb', text: chName(inp, i) }), tg.map(tagChip), listenButton('in', inp.key, i, 'listenIn')));
-      cols.forEach((c, ci) => { const src = c.o.channels[c.j].src; const on = !!src && src.in === inp.key && src.ch === i;
-        const b = h('button', { class: 'cell' + (c.gs ? ' gstart' : '') + (off ? ' off' : ''), type: 'button', 'aria-pressed': String(on), tabindex: '-1',
-          'aria-label': t('routeAria', inp.name, chName(inp, i), c.o.name, chName(c.o, c.j)), 'data-r': r, 'data-c': ci, 'data-oi': c.o.key, 'data-oc': c.j, 'data-ii': inp.key, 'data-ic': i });
-        kids.push(b); });
+        lamp, h('span', { class: 'n mono', text: String(i + 1) }), h('span', { class: 'lb', text: chName(inp, i) }), tg.map((g) => tagChip(g)), listenButton('in', inp.key, i, 'listenIn')));
+      cols.forEach((c, ci) => {
+        if (c.folded) { kids.push(h('div', { class: 'sum gstart' + (off ? ' off' : '') }, feeds(c.o, inp.key, i) ? h('i') : null)); return; }
+        const src = c.o.channels[c.j].src; const on = !!src && src.in === inp.key && src.ch === i;
+        kids.push(h('button', { class: 'cell' + (c.gs ? ' gstart' : '') + (off ? ' off' : ''), type: 'button', 'aria-pressed': String(on), tabindex: '-1',
+          'aria-label': t('routeAria', inp.name, chName(inp, i), c.o.name, chName(c.o, c.j)), 'data-r': r, 'data-c': ci, 'data-oi': c.o.key, 'data-oc': c.j, 'data-ii': inp.key, 'data-ic': i })); });
       r++;
     });
   });
   grid.replaceChildren(...kids);
-  const rows = r, ncols = cols.length; focusPos.r = Math.min(focusPos.r, rows - 1); focusPos.c = Math.min(focusPos.c, ncols - 1);
-  const f = cellAt(focusPos.r, focusPos.c); if (f) f.tabIndex = 0;
+  NAV.rows = r; NAV.active = cols.map((c, i) => (c.folded ? -1 : i)).filter((i) => i >= 0);
+  if (NAV.rows && NAV.active.length) { focusPos.r = Math.min(focusPos.r, NAV.rows - 1); if (!NAV.active.includes(focusPos.c)) focusPos.c = NAV.active.find((x) => x >= focusPos.c) ?? NAV.active.at(-1);
+    const f = cellAt(focusPos.r, focusPos.c); if (f) f.tabIndex = 0; }
   sc.scrollLeft = sl; sc.scrollTop = st; updateStat(); tickSignals();
 }
 function armed2(btn, action) { let timer = null; btn.addEventListener('click', () => { if (btn.hasAttribute('data-armed')) { clearTimeout(timer); action(); return; } btn.setAttribute('data-armed', ''); btn.style.cssText = 'background:var(--danger);color:var(--bg);border-color:var(--danger)'; timer = setTimeout(() => { btn.removeAttribute('data-armed'); btn.style.cssText = ''; }, 3000); }); }
 const cellAt = (r, c) => $(`.cell[data-r="${r}"][data-c="${c}"]`);
 function updateStat() { const total = S.outputs.reduce((a, o) => a + o.channels.length, 0), routed = S.outputs.reduce((a, o) => a + o.channels.filter((c) => c.src).length, 0);
-  $('#stat').textContent = t('stat', S.inputs.length, S.outputs.length, routed, total); }
+  $('#stat').textContent = t('stat', S.inputs.length, S.outputs.length, routed, total); updateSceneActive(); }
+function foldAll(on) { S.inputs.forEach((x) => { x.collapsed = on; }); S.outputs.forEach((x) => { x.collapsed = on; }); save(); render(); }
 
 /* grid events: click, roving focus, arrow keys, crosshair */
 const gridEl = $('#grid');
 gridEl.addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (!b) return; const o = findOut(b.dataset.oi), ch = o.channels[+b.dataset.oc]; const ik = b.dataset.ii, ic = +b.dataset.ic;
   focusPos = { r: +b.dataset.r, c: +b.dataset.c };
   if (ch.src && ch.src.in === ik && ch.src.ch === ic) ch.src = null; else ch.src = { in: ik, ch: ic }; save(); render(); const f = cellAt(focusPos.r, focusPos.c); if (f) f.focus(); });
-gridEl.addEventListener('keydown', (e) => { const b = e.target.closest('.cell'); if (!b) return; let { r, c } = { r: +b.dataset.r, c: +b.dataset.c };
-  if (e.key === 'ArrowDown') r++; else if (e.key === 'ArrowUp') r--; else if (e.key === 'ArrowRight') c++; else if (e.key === 'ArrowLeft') c--; else if (e.key === 'Home') c = 0; else if (e.key === 'End') c = 1e6; else return;
-  e.preventDefault(); const n = cellAt(Math.max(0, r), Math.min(c, document.querySelectorAll('.cell[data-r="0"]').length - 1)) || cellAt(Math.max(0, r), 0); if (!n) return;
+gridEl.addEventListener('keydown', (e) => { const b = e.target.closest('.cell'); if (!b || !NAV.active.length) return; let r = +b.dataset.r, c = +b.dataset.c; const ai = NAV.active.indexOf(c);
+  if (e.key === 'ArrowDown') r = Math.min(r + 1, NAV.rows - 1); else if (e.key === 'ArrowUp') r = Math.max(r - 1, 0);
+  else if (e.key === 'ArrowRight') c = NAV.active[Math.min(ai + 1, NAV.active.length - 1)]; else if (e.key === 'ArrowLeft') c = NAV.active[Math.max(ai - 1, 0)];
+  else if (e.key === 'Home') c = NAV.active[0]; else if (e.key === 'End') c = NAV.active.at(-1); else return;
+  e.preventDefault(); const n = cellAt(r, c); if (!n) return;
   b.tabIndex = -1; n.tabIndex = 0; n.focus(); focusPos = { r: +n.dataset.r, c: +n.dataset.c }; n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
 gridEl.addEventListener('mouseover', (e) => { const b = e.target.closest('.cell'); $('#hl').textContent = b ? `.cell[data-r="${b.dataset.r}"],.cell[data-c="${b.dataset.c}"]{background-color:var(--raised)}` : ''; });
 gridEl.addEventListener('mouseleave', () => { $('#hl').textContent = ''; });
@@ -580,11 +705,13 @@ $('#btnAddOut').addEventListener('click', addOutputDialog);
 $('#btnSet').addEventListener('click', settingsDialog);
 $('#btnManual').addEventListener('click', () => { const w = window.open(`manual.html?lang=${lang}`, 'mxl-audio-cross-manual', 'popup=yes,width=980,height=820'); if (w) w.focus(); });
 $('#sceneSel').addEventListener('change', updateSceneButtons);
-$('#sceneRecall').addEventListener('click', () => recallScene($('#sceneSel').value));
-armed($('#sceneDel'), t('del'), () => { const n = $('#sceneSel').value; if (n) { delete S.scenes[n]; save(); refreshScenes(); } });
-$('#sceneDel').addEventListener('click', () => { /* label is reset by armed(); keep translation in sync */ });
-$('#sceneSave').addEventListener('click', () => { const nm = h('input', { type: 'text', maxlength: 40, value: $('#sceneSel').value || '' }); const err = errBox();
-  dialog({ title: t('saveScene'), okText: t('save').replace('…', ''), body: [field(t('sceneName'), nm), err], onOk() { const n = nm.value.trim(); if (!n) { err.textContent = t('needName'); return false; } S.scenes[n] = snapshot(); save(); refreshScenes(); $('#sceneSel').value = n; updateSceneButtons(); } }); });
+$('#sceneRecall').addEventListener('click', () => recallScene($('#sceneSel').value, 'ui'));
+armed($('#sceneDel'), t('del'), () => { const k = $('#sceneSel').value; if (k) { delete S.scenes[k]; if (S.activeScene && S.activeScene.key === k) S.activeScene = null; save(); refreshScenes(); } });
+$('#sceneSave').addEventListener('click', saveSceneDialog);
+$('#sceneApi').addEventListener('click', sceneApiDialog);
+$('#btnTags').addEventListener('click', () => tagsDialog(null));
+$('#btnFoldAll').addEventListener('click', () => foldAll(true));
+$('#btnUnfoldAll').addEventListener('click', () => foldAll(false));
 window.addEventListener('storage', (e) => { if (e.key === THEME_KEY) applyTheme(e.newValue || 'auto'); });
 
 buildSegs();

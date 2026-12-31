@@ -13,7 +13,7 @@ Collected before building (2026-12-31). `Done` means it is in the first draft on
 | 5 | Something lighter than a level meter | Done: signal lamps (simulated) |
 | 6 | Dark mode; light; automatic | Done |
 | 7 | Remark field on inputs and outputs | Done |
-| 8 | Tags on groups of channels, with a remark | Done |
+| 8 | Tags on groups of channels, with a remark; **tags can span flows** (answered 2026-12-31) | Done: global tags |
 | 9 | Manual as Markdown in its own window | Done |
 | 10 | Design after [audio/ui](https://www.audio-ui.dev) | Done (tokens of aPlay) |
 
@@ -26,9 +26,12 @@ Collected before building (2026-12-31). `Done` means it is in the first draft on
 | 13 | Presets (scenes) | Done, in the browser |
 | 14 | Optional short fade when a crosspoint changes | Setting only |
 | 15 | Show the routing state from IS-05 and IS-08 | Open |
+| 16 | Fold inputs and outputs like in NMOS Crosspoint, fold all | Done |
+| 17 | Copy an output as a new output (for a different channel count) | Done |
+| 18 | Scenes recalled by API, so that Sofie can set them | Draft: scene keys, active-scene chip, demo recall; API in `docs/api.md` |
 
 ## Open questions
 
-- Can a tag span several flows, or only one input or output? Today: one.
-- A channel count change of an output is a new output. Should the UI offer «copy as new output»?
-- Should a scene recall also ask for confirmation?
+- Scene recall by API: default port, one token or a separate one, wait for the audio or return at once (see `docs/api.md`).
+- Which Sofie version, and does Sofie need a reply it can read back?
+- Should a scene recall in the UI ask for confirmation?

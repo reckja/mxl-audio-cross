@@ -25,7 +25,10 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 | Bedienelement | Was es tut |
 | --- | --- |
 | **+ Eingang / + Ausgang** | Eingang oder Ausgang hinzufügen |
-| **Szenen** | Szene wählen und **Abrufen**. **Speichern…** legt das aktuelle Routing ab, **Löschen** entfernt die gewählte Szene (zweimal drücken) |
+| **Tags** | Öffnet die Tag-Verwaltung für alle Ein- und Ausgänge |
+| **Alle zuklappen / Alle aufklappen** | Klappt jeden Ein- und Ausgang zu oder auf |
+| **Szenen** | Szene wählen und **Abrufen**. **Speichern…** legt das aktuelle Routing ab, **Löschen** entfernt die gewählte Szene (zweimal drücken). Ein Chip nennt die aktive Szene, ob UI oder API sie abgerufen hat und ob sich das Routing seither geändert hat |
+| **API** | Zeigt die Adresse, die die gewählte Szene per HTTP abruft (für Sofie und andere Leitsysteme) |
 | Zähler | Anzahl Eingänge, Ausgänge und belegter Ausgangskanäle |
 | **Einstellungen** | Umschalt-Fade und Zurücksetzen der Demo-Daten |
 | **Handbuch** | Dieses Handbuch in einem eigenen Fenster |
@@ -36,21 +39,23 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 - **Zeilen** sind die Kanäle der Eingänge, gruppiert nach Eingang. Der Pfeil rechts im Eingangskopf klappt die Gruppe zu. Ein Punkt in einer zugeklappten Zeile zeigt, welche Ausgangskanäle der Eingang speist.
 - **Spalten** sind die Kanäle der Ausgänge, gruppiert nach Ausgang. Jeder Gruppenkopf zeigt Name, Bemerkung, die Zahl der belegten Kanäle (zum Beispiel `9/16`) und die Tags.
+- **Zuklappen**, wie im NMOS Crosspoint. Der Pfeil rechts im Gruppenkopf klappt einen Ein- oder Ausgang zu. Ein zugeklappter Eingang blendet seine Kanalzeilen aus, Punkte zeigen, welche Ausgänge er speist. Ein zugeklappter Ausgang wird eine schmale Spalte mit senkrecht geschriebenem Namen, Punkte zeigen, welche Eingangskanäle ihn speisen. **Alle zuklappen** und **Alle aufklappen** in der Kopfzeile erledigen alle Gruppen auf einmal. Der Zustand bleibt in diesem Browser erhalten.
 - Über einem Kreuzpunkt werden seine Zeile und Spalte hervorgehoben.
-- **Tastatur:** Tab springt in die Matrix, die Pfeiltasten bewegen zwischen den Kreuzpunkten, Pos1 und Ende springen zur ersten und letzten Spalte, Leertaste oder Enter setzt oder löscht den Kreuzpunkt.
+- **Tastatur:** Tab springt in die Matrix, die Pfeiltasten bewegen zwischen den Kreuzpunkten (zugeklappte Ausgänge werden übersprungen), Pos1 und Ende springen zur ersten und letzten Spalte, Leertaste oder Enter setzt oder löscht den Kreuzpunkt.
 
 ## Ein- und Ausgänge
 
 - Der **Stift** öffnet den Editor: Name, Bemerkung und der Name jedes Kanals. Die Kanalzahl lässt sich nicht ändern.
 - **Löschen** (rot, zweimal drücken) entfernt den Ein- oder Ausgang. Belegungen, die ihn nutzten, werden gelöscht.
 - Das **x** im Ausgangskopf löscht alle Belegungen dieses Ausgangs (zweimal drücken).
+- **Als neuen Ausgang kopieren…** (im Ausgangs-Editor) macht aus einem bestehenden Ausgang einen neuen: anderer Name, andere Kanalzahl und auf Wunsch mit den Belegungen. So änderst du eine Kanalzahl, denn eine andere Kanalzahl ist ein neuer Flow und ein neuer Sender.
 - Das Status-Chip eines Eingangs zeigt **online** oder **fehlt**. In der Demo wechselt ein Klick den Zustand, so siehst du, wie ein fehlender Eingang aussieht.
 
 ## Bemerkungen und Tags
 
 - Jeder Ein- und Ausgang hat eine **Bemerkung**. Sie steht unter dem Namen und als Tooltip.
-- Ein **Tag** markiert eine Gruppe von Kanälen eines Ein- oder Ausgangs, zum Beispiel *Kommentar* oder *Hall*. Öffne ihn mit der **Tag**-Taste, gib dem Tag einen Namen und eine Bemerkung und wähle seine Kanäle. Ein Kanal kann mehrere Tags haben.
-- Tags erscheinen als Chips in den Kanalzeilen (Eingänge) und im Gruppenkopf mit ihren Kanalnummern (Ausgänge). Die Bemerkung eines Tags ist sein Tooltip.
+- Ein **Tag** markiert eine Gruppe von Kanälen, zum Beispiel *Kommentar* oder *Hall*. **Tags sind global: ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.** Öffne die **Tags**-Taste in der Kopfzeile oder die Tag-Taste eines Ein- oder Ausgangs (dieses Gerät ist dann aufgeklappt). Gib dem Tag einen Namen und eine Bemerkung und wähle seine Kanäle je Ein- oder Ausgang. **Alle** und **Keine** setzen einen ganzen Ein- oder Ausgang auf einmal.
+- Tags erscheinen als Chips in den Kanalzeilen der Eingänge und im Gruppenkopf eines Ausgangs mit den Kanalnummern dort. Die Bemerkung eines Tags ist sein Tooltip, der Tooltip zeigt auch, wie viele Kanäle der Tag insgesamt enthält.
 
 ## Abhören
 
@@ -66,6 +71,18 @@ Jeder Kanal hat eine Lampe: dunkel heisst kein Signal, grün heisst Signal, rot 
 
 Eine Szene speichert das komplette Routing aller Ausgänge. **Abrufen** setzt es genau so: Kanäle, die die Szene nicht enthält, werden unbelegt. Ausgänge, die nach dem Speichern der Szene dazukamen, werden beim Abrufen geleert. Die Szenen bleiben in diesem Browser, bis das Backend sie speichert.
 
+Jede Szene hat einen Namen für Menschen und einen **stabilen Schlüssel** für Maschinen. Der Schlüssel entsteht beim ersten Speichern und ändert sich nicht, wenn du die Szene umbenennst. Ein Chip in der Kopfzeile nennt die aktive Szene und wer sie abgerufen hat (**über UI** oder **über API**). Er wird amber und zeigt *geändert*, sobald das Routing von der Szene abweicht.
+
+### Szenen-API (für Sofie und andere Leitsysteme)
+
+Ein Leitsystem ruft eine Szene mit einem HTTP-Aufruf ab, so lassen sich dieselben Szenen aus einem Sofie-Rundown setzen. Die **API**-Taste zeigt die Adresse der gewählten Szene:
+
+```
+POST http://<host>:<port>/api/v1/scenes/<key>/recall
+```
+
+Der Entwurf der ganzen API steht in `docs/api.md`. **Die Demo hat keinen Server.** Im Dialog führt **API-Aufruf simulieren (Demo)** denselben Abruf aus wie später der Server, in der Browser-Konsole geht das auch mit `mxlCross.recall('<key>')`. Danach zeigt der Chip *über API*.
+
 ## Einstellungen
 
 **Umschalt-Fade** (0 bis 5 ms) ist die Überblendung, wenn ein Kreuzpunkt wechselt. 0 ist hartes Umschalten an der Commit-Grenze. Der Wert wird für später gespeichert, der Entwurf hat keine Audio-Engine.
@@ -76,7 +93,7 @@ Eine Szene speichert das komplette Routing aller Ausgänge. **Abrufen** setzt es
 
 ## Was es noch nicht gibt
 
-- Das Backend: MXL-Flows, der Audio-Thread, NMOS IS-04 und IS-05 und die Channel-Mapping-API (IS-08).
+- Das Backend: MXL-Flows, der Audio-Thread, NMOS IS-04 und IS-05, die Channel-Mapping-API (IS-08) und die HTTP-API mit dem Szenen-Abruf.
 - Das echte WebRTC-Abhören.
 - Die echte Signalerkennung.
 - Gemeinsame Szenen und Zustand auf dem Server.

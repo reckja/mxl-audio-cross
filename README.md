@@ -23,10 +23,12 @@ Serve the repository root, not only `web/`: the manual (`web/manual.html`) reads
 
 | Path | What |
 | --- | --- |
-| `web/index.html` | The WebUI draft (matrix, inputs, outputs, tags, scenes, theme, language) |
+| `web/index.html` | The WebUI draft (matrix, folding, inputs, outputs, global tags, scenes, theme, language) |
 | `web/manual.html` | Renders the manual in its own window |
 | `docs/manual.md`, `docs/manual.de.md` | Manual, English and German |
 | `docs/UI-WISHES.md` | Collected wishes for the WebUI |
+| `docs/api.md` | Draft of the HTTP API (scene recall for Sofie) |
+| `AGENTS.md` | Rules for the coding agent |
 | `docs/DESIGN.md` | Design rules and deviations |
 | `THIRD_PARTY_NOTICES.md` | Third-party notices |
 

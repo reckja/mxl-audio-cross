@@ -25,7 +25,10 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 | Control | What it does |
 | --- | --- |
 | **+ Input / + Output** | Add an input or an output |
-| **Scenes** | Choose a scene, then **Recall** it. **Save…** stores the current routing, **Delete** removes the chosen scene (press twice) |
+| **Tags** | Opens the tag manager for all inputs and outputs |
+| **Fold all / Unfold all** | Folds or unfolds every input and output |
+| **Scenes** | Choose a scene, then **Recall** it. **Save…** stores the current routing, **Delete** removes the chosen scene (press twice). A chip names the active scene, whether the UI or the API recalled it, and whether the routing changed since |
+| **API** | Shows the address that recalls the chosen scene over HTTP (for Sofie and other control systems) |
 | Counter | Number of inputs, outputs and routed output channels |
 | **Settings** | Switch fade and reset of the demo data |
 | **Manual** | This manual in its own window |
@@ -36,21 +39,23 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 - **Rows** are the channels of the inputs, grouped by input. The arrow on the right of an input header folds the group. A dot in a folded row shows which output channels the input feeds.
 - **Columns** are the channels of the outputs, grouped by output. Every group header shows the name, the remark, the routed count (for example `9/16`) and the tags.
+- **Folding**, as in NMOS Crosspoint. The arrow on the right of a group header folds an input or an output. A folded input hides its channel rows; dots show which outputs it feeds. A folded output becomes one narrow column with its name written vertically; dots show which input channels feed it. **Fold all** and **Unfold all** in the header do every group at once. The state is kept in this browser.
 - Hovering a crosspoint highlights its row and column.
-- **Keyboard:** Tab enters the matrix, the arrow keys move between crosspoints, Home and End jump to the first and last column, Space or Enter sets or clears the crosspoint.
+- **Keyboard:** Tab enters the matrix, the arrow keys move between crosspoints (folded outputs are skipped), Home and End jump to the first and last column, Space or Enter sets or clears the crosspoint.
 
 ## Inputs and outputs
 
 - The **pencil** opens the editor: name, remark and the name of every channel. The channel count cannot be changed.
 - **Delete** (red, press twice) removes the input or output. Routes that used it are cleared.
 - The **x** in an output header clears all routes of that output (press twice).
+- **Copy as new output…** (in the output editor) makes a new output from an existing one: another name, another channel count, and the routes if you want them. Use it to change a channel count, because a different count is a new flow and a new sender.
 - The status chip of an input shows **online** or **missing**. In the demo a click toggles it, so you can see how a missing input looks.
 
 ## Remarks and tags
 
 - Every input and output has a **remark**. It appears under the name and as a tooltip.
-- A **tag** marks a group of channels of one input or output, for example *Commentary* or *Hall*. Open it with the **tag** button, give the tag a name and a remark and pick its channels. A channel can have several tags.
-- Tags show as chips on the channel rows (inputs) and in the group header with their channel numbers (outputs). The remark of a tag is its tooltip.
+- A **tag** marks a group of channels, for example *Commentary* or *Hall*. **Tags are global: one tag can hold channels of any input or output.** Open the **Tags** button in the header, or the tag button of an input or output (that device is then open). Give the tag a name and a remark, then pick its channels per input or output. **All** and **None** set a whole input or output at once.
+- Tags show as chips on the channel rows of the inputs and in the group header of an output with their channel numbers there. The remark of a tag is its tooltip, and the tooltip also shows how many channels the tag holds in all.
 
 ## Listening
 
@@ -66,6 +71,18 @@ Every channel has a lamp: dark means no signal, green means signal, red means cl
 
 A scene stores the complete routing of all outputs. **Recall** sets it exactly: channels that the scene does not contain become unrouted. Outputs added after the scene was saved are cleared on recall. Scenes live in this browser until the backend stores them.
 
+Every scene has a name for people and a **stable key** for machines. The key is made when the scene is first saved and does not change when you rename it. A chip in the header names the active scene and says who recalled it (**by UI** or **by API**). It turns amber with *changed* as soon as the routing differs from the scene.
+
+### Scene API (for Sofie and other control systems)
+
+A control system recalls a scene with one HTTP call, so the same scenes can be set from a Sofie rundown. The **API** button shows the address of the chosen scene:
+
+```
+POST http://<host>:<port>/api/v1/scenes/<key>/recall
+```
+
+The draft of the whole API is in `docs/api.md`. **The demo has no server.** In the dialog, **Simulate API call (demo)** runs the same recall that the server would run, and in the browser console `mxlCross.recall('<key>')` does it too. Then the chip shows *by API*.
+
 ## Settings
 
 **Switch fade** (0 to 5 ms) is the fade when a crosspoint changes. 0 is a hard switch at the commit boundary. The value is stored for later; the draft has no audio engine.
@@ -76,7 +93,7 @@ A scene stores the complete routing of all outputs. **Recall** sets it exactly: 
 
 ## What is not there yet
 
-- The backend: MXL flows, the audio thread, NMOS IS-04 and IS-05 and the Channel Mapping API (IS-08).
+- The backend: MXL flows, the audio thread, NMOS IS-04 and IS-05, the Channel Mapping API (IS-08) and the HTTP API with the scene recall.
 - The real WebRTC listening.
 - Real signal detection.
 - Shared scenes and state on the server.

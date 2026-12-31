@@ -11,6 +11,8 @@ Light, dark and automatic (follows `prefers-color-scheme`) are equal. Check both
 - **Signal lamps** use the meter tokens: green signal, red clip, dashed amber ring for a missing source. It is a lamp, not a meter, so there are no zones.
 - **Status** colours stay green (online) and red (missing).
 - **Tags** are neutral chips; they carry no colour, so colour never means a tag.
+- **Fold arrows** are on the right of a group header, as in aPlay. A folded output is a 64 px column with the name written vertically; dots show the routes.
+- **Active scene** is a chip; it turns amber (`--standby`) when the routing differs from the scene.
 - **Dangerous actions** (delete, clear an output, delete a scene, reset) need a second press.
 - **Parameter field** (`.pf`): arrows step (Shift large, Alt small), Enter and Escape, double-click on the name resets. Not done yet: scrubbing by dragging the name.
 
