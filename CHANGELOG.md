@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## [0.1.0] - 2026-12-31
+
+First release: **demo UI only**. There is no backend yet: meters, CPU load, listening and the NMOS registry push are simulated.
+
 - First WebUI draft on demo data: crosspoint matrix, dynamic inputs and outputs with format templates, channel names, remarks, tags with remarks, scenes, signal lamps (simulated), listening (test tone), settings, theme (auto, light, dark), language (EN, DE).
 - Manual in English and German, rendered from Markdown in its own window.
 - Tags are global and can hold channels of any input or output (tag manager, chips on rows and group headers).
