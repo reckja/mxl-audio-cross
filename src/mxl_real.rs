@@ -276,6 +276,9 @@ impl RealMxl {
         let stats = Arc::new(EngineStats::default());
         let tai = tai_offset_ok();
         stats.tai_ok.store(tai, Ordering::Relaxed);
+        stats
+            .block_samples
+            .store(cfg.commit_samples as u32, Ordering::Relaxed);
         if !tai {
             // Platform contract V2. We still start: MXL uses the same clock in all processes of this host.
             tracing::error!("CLOCK_TAI - CLOCK_REALTIME is not 37 s: the host clock is not set to TAI; timestamps will not match other hosts");
@@ -434,6 +437,9 @@ impl RealMxl {
     fn publish(&self, c: &mut Control, plan: Arc<Plan>) {
         let old = self.plan.load_full();
         c.graveyard.push(old);
+        self.stats
+            .block_samples
+            .store(plan.block() as u32, Ordering::Relaxed);
         self.plan.store(plan);
         reap(c);
     }

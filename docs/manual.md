@@ -120,6 +120,8 @@ Opened from the function itself, the page works on the real state: every change 
 
 ## Latency
 
+The header shows the current delay as a range (one to two blocks, for example "Delay 5–10 ms"). It follows the block size of the running engine.
+
 The matrix adds about **6 ms** of audio delay on average (measured with real libmxl: 240-sample blocks, source committing in real time, normal scheduling, 2 cores, no load).
 
 | Measure | Min | Mean | Max |

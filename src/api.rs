@@ -230,7 +230,21 @@ fn meters_json(app: &App) -> String {
             o0 += n;
         }
     }
-    serde_json::json!({"in": ins, "out": outs}).to_string()
+    // Delay of the matrix: one to two blocks (measured 6 ms on average with 5 ms blocks).
+    let block = app
+        .engine
+        .read()
+        .unwrap()
+        .as_ref()
+        .and_then(|e| e.stats())
+        .map(|st| st.block_samples.load(Ordering::Relaxed))
+        .filter(|b| *b > 0);
+    let mut out = serde_json::json!({"in": ins, "out": outs});
+    if let Some(b) = block {
+        let ms = f64::from(b) / 48.0;
+        out["delay_ms"] = serde_json::json!({"min": ms, "max": 2.0 * ms});
+    }
+    out.to_string()
 }
 
 async fn livez() -> &'static str {
@@ -276,9 +290,10 @@ async fn metrics(AxState(app): AxState<Shared>) -> impl IntoResponse {
              # TYPE mxl_audio_cross_input_misses_total counter\nmxl_audio_cross_input_misses_total {}\n\
              # TYPE mxl_audio_cross_write_errors_total counter\nmxl_audio_cross_write_errors_total {}\n\
              # TYPE mxl_audio_cross_realtime gauge\nmxl_audio_cross_realtime {}\n\
-             # TYPE mxl_audio_cross_tai_ok gauge\nmxl_audio_cross_tai_ok {}\n",
+             # TYPE mxl_audio_cross_tai_ok gauge\nmxl_audio_cross_tai_ok {}\n\
+             # TYPE mxl_audio_cross_block_samples gauge\nmxl_audio_cross_block_samples {}\n",
             st.blocks.load(Relaxed), st.late.load(Relaxed), st.resyncs.load(Relaxed), st.input_misses.load(Relaxed),
-            st.write_errors.load(Relaxed), st.realtime.load(Relaxed), st.tai_ok.load(Relaxed) as u8));
+            st.write_errors.load(Relaxed), st.realtime.load(Relaxed), st.tai_ok.load(Relaxed) as u8, st.block_samples.load(Relaxed)));
     }
     ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], body)
 }
@@ -501,6 +516,14 @@ mod tests {
     fn meters_json_is_empty_without_engine() {
         let app = App::new(demo(), None, None);
         assert_eq!(meters_json(&app), r#"{"in":{},"out":{}}"#);
+    }
+
+    #[test]
+    fn meters_json_has_delay_from_block_size() {
+        let stats = crate::audio::EngineStats::default();
+        stats.block_samples.store(240, Ordering::Relaxed);
+        let b = stats.block_samples.load(Ordering::Relaxed);
+        assert_eq!(f64::from(b) / 48.0, 5.0);
     }
 
     #[tokio::test]

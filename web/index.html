@@ -287,6 +287,7 @@ dialog form { display: flex; flex-direction: column; max-height: 90vh; }
     <span class="chip" id="sceneActive" hidden></span>
   </span>
   <span class="stat" id="stat"></span>
+  <span class="chip mono" id="delayChip" hidden></span>
   <span class="chip" id="nmosSync"></span>
   <span class="chip cpu" id="cpu" role="img"><span class="cpubar"><i></i></span><span class="cpuv mono"></span></span>
   <span class="grow"></span>
@@ -897,10 +898,18 @@ function fakeLevel(k) { if (!lvBase.has(k)) { let hsh = 0; for (const ch of k) h
 function setMeter(l, sig, lv) { l.dataset.sig = sig; const on = sig === '1' || sig === '2'; l.style.setProperty('--lv', on ? lv.toFixed(2) : '0'); l.dataset.hot = on && lv > 0.86 ? '1' : '0'; }
 // Real levels from the backend (WebSocket api/v1/meters, about 20 per second).
 var LIVE = { in: {}, out: {} };
+function showDelay(d) {
+  const c = $('#delayChip'); if (!c) return;
+  if (!d) { c.hidden = true; return; }
+  const f = (v) => (Math.round(v * 10) / 10).toString();
+  c.hidden = false;
+  c.textContent = 'Delay ' + f(d.min) + '–' + f(d.max) + ' ms';
+  c.title = 'Verzögerung durch die Matrix: ein bis zwei Blöcke (Blockgrösse ' + f(d.min) + ' ms). Gemessen im Mittel ca. 6 ms bei 5-ms-Blöcken.';
+}
 function meterListen() {
   if (!BACKEND || !window.WebSocket) return;
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'api/v1/meters');
-  ws.onmessage = (ev) => { try { LIVE = JSON.parse(ev.data); } catch (e) { /* ignore */ } };
+  ws.onmessage = (ev) => { try { LIVE = JSON.parse(ev.data); showDelay(LIVE.delay_ms); } catch (e) { /* ignore */ } };
   ws.onclose = () => { LIVE = { in: {}, out: {} }; setTimeout(meterListen, 2000); };
 }
 function tickSignals() {
@@ -965,6 +974,7 @@ applyLang(store.get(LANG_KEY) || ((navigator.language || 'en').toLowerCase().sta
 // Meters are real in backend mode. TODO_: CPU and the registry chip stay simulated, so they are hidden there.
 if (BACKEND) { $('#cpu').hidden = true; $('#nmosSync').hidden = true; }
 backendListen(); meterListen();
+if (!BACKEND) showDelay({ min: 5, max: 10 }); // Demo: Standardwert bei 5-ms-Blöcken
 })();
 </script>
 </body>

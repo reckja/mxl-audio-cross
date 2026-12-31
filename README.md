@@ -148,6 +148,8 @@ MIT, see `LICENSE`. Third-party notices: `THIRD_PARTY_NOTICES.md`. No GPL code.
 
 ## Latency
 
+The header of the UI shows the current delay as a range (one to two blocks); the metric `mxl_audio_cross_block_samples` gives the block size.
+
 The matrix adds about **6 ms** of audio delay on average (measured with real libmxl: 240-sample blocks, source committing in real time, normal scheduling, 2 cores, no load).
 
 | Measure | Min | Mean | Max |
