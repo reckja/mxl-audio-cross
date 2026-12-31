@@ -1,71 +1,81 @@
-# MXL Audio Cross API (draft)
+# MXL Audio Cross API
 
-**Status: proposal, nothing is built.** Names, paths and the port are not decided; everything marked `TODO_` needs the owner's answer. The conventions follow the aPlay API (`docs/api.md` in the aPlay repository) so that bridges and control systems can treat both alike.
+**Status:** the endpoint set below is the target of the backend core (branch `feat/backend-core`). The implementation is in progress; parts marked `TODO_` are not confirmed. The conventions follow the aPlay API so that bridges and control systems can treat both alike.
 
-Everything the web UI can do should run through this API. The UI is a client like any other. The first reason for the API is **scenes**: a control system such as [Sofie](https://github.com/Sofie-Automation/sofie-core) recalls a stored routing with one HTTP call.
+Everything the web UI can do runs through this API. The UI is a client like any other. The first reason for the API is **scenes**: a control system such as [Sofie](https://github.com/Sofie-Automation/sofie-core) recalls a stored routing with one HTTP call.
 
 - Base: `http://<host>:<WEB_PORT>/api/v1` (`WEB_PORT`: `TODO_` default)
-- Format: JSON. Errors come as `{"error":"…"}`. Success of a command: `{"ok":true}`
-- Status codes: `400` invalid input, `401` token missing or wrong, `404` unknown key, `409` wrong state, `503` audio engine not reachable
+- Format: JSON. Errors come as `{"error":"..."}`. Success of a command: `{"ok":true}`
+- Status codes: `400` invalid input, `401` token missing or wrong, `404` unknown key, `409` wrong state, `503` not ready
 
 ## Access and token
 
-Reading (GET) is open. If `API_TOKEN` is set, every change (POST, PUT, DELETE) needs `Authorization: Bearer <token>`. Every change may carry `X-Source: <name>` (letters, digits, `-`, `_`, at most 16 characters, for example `sofie`). The log records it as the source of the change and the UI shows it (*by API*).
+Reading (GET) is open. If `API_TOKEN` is set, every change (POST, PUT, DELETE) needs `Authorization: Bearer <token>`. Every change may carry `X-Source: <name>` (letters, digits, `-`, `_`, at most 16 characters, for example `sofie`). The state records it as the source of the change and the UI shows it (*by API*).
 
-## Scenes
-
-A scene holds the complete routing of all outputs. It has a **key** (stable, made when first saved, never reused) and a **name** (for people, can be renamed).
+## Endpoints
 
 | Call | What it does |
 | --- | --- |
-| `GET /scenes` | List: `[{"key":"hall-mics","name":"Hall Mics"}]` |
-| `GET /scenes/{key}` | One scene with its routes |
-| `PUT /scenes/{key}` | Store the **current** routing under this key. Body `{"name":"Hall Mics"}`. Creates or replaces |
-| `POST /scenes/{key}/recall` | Set the routing of the scene. `404` for an unknown key |
-| `DELETE /scenes/{key}` | Delete the scene |
-| `GET /scenes/active` | The active scene: `{"key":"hall-mics","by":"api","changed":false}` or `null` |
+| `GET /api/v1/state` | The whole state: inputs, outputs, routes, tags, scenes, active scene |
+| `PUT /api/v1/state` | Replace the whole state. The body is validated first (duplicate keys, names of 1 to 24 characters, 1 to 64 channels, routes to existing channels); invalid gives `400` and nothing changes. The routing is applied as one atomic change |
+| `GET /api/v1/scenes` | List: `[{"key":"hall-mics","name":"Hall Mics"}]` |
+| `POST /api/v1/scenes/{key}/recall` | Set the routing of the scene. `404` for an unknown key |
+| `GET /api/v1/nmos` (`TODO_`, not built yet) | NMOS status: registry, registered yes or no, node, senders and receivers. Body layout `TODO_` |
+| `WS /api/v1/ws` | State events (see below) |
+| `GET /livez` | `200` while the process runs |
+| `GET /readyz` | `200` when the state is loaded, the routing is applied and the MXL binding is up; else `503` |
+| `GET /metrics` | Prometheus text, prefix `mxl_audio_cross_` |
 
-**Recall is exact.** Output channels that the scene does not contain become unrouted. An input that no longer exists leaves its channels unrouted. The call returns when the routing is set; the audio follows within one commit.
+Saving, renaming and deleting scenes, and editing inputs, outputs and tags, are done with `PUT /api/v1/state` (the scenes and the tags are part of the state). Separate calls for them: `TODO_`.
+
+## State
+
+`GET /api/v1/state` returns the JSON that the WebUI keeps in `localStorage`. Sketch (keys as in `src/model.rs`):
+
+```json
+{
+  "inputs":  [{"key":"studio-a","name":"Studio A","note":"","status":"online","collapsed":false,
+               "nmos":{"sink":"","sender":"","state":"","own":false},
+               "channels":[{"label":"L"},{"label":"R"}]}],
+  "outputs": [{"key":"console","name":"Console","note":"","status":"online","collapsed":false,
+               "channels":[{"label":"1","src":{"in":"studio-a","ch":1}},{"label":"2"}]}],
+  "tags":    [{"id":"t1","name":"Hall","note":"","members":[{"k":"in","key":"studio-a","ch":0}]}],
+  "scenes":  {"hall-mics":{"name":"Hall Mics","map":{"console/0":"studio-a/1"}}},
+  "activeScene": {"key":"hall-mics","by":"api"}
+}
+```
+
+An output channel has at most one source (`src`); no `src` is silence. An input channel may feed any number of output channels.
+
+## Scene recall
+
+**Recall is exact.** Output channels that the scene does not contain become unrouted. An input that no longer exists leaves its channels unrouted. The call returns when the routing is set; the audio follows within one block (`TODO_` whether the call should wait for it).
 
 ```
 curl -X POST -H "Authorization: Bearer $TOKEN" -H "X-Source: sofie" \
   http://<host>:<port>/api/v1/scenes/hall-mics/recall
 ```
 
-## Routing
+The active scene is part of the state: `"activeScene":{"key":"hall-mics","by":"api"}`. `by` is `ui` or the `X-Source` value.
 
-| Call | What it does |
-| --- | --- |
-| `GET /state` | The whole state: inputs, outputs, routes, tags, active scene |
-| `PUT /outputs/{key}/routes` | Set crosspoints of one output. Body `[{"channel":0,"source":{"input":"studio-a","channel":3}}]`; `"source":null` clears a channel |
+## WebSocket
 
-An output channel has at most one source. An input channel may feed any number of output channels.
+`WS /api/v1/ws` sends a text message when routing, scenes, tags, inputs or outputs change, so that a scene set from Sofie shows up in every open browser. Message layout: `TODO_` (proposal: `{"event":"state","state":{...}}`). Level data (peak lamps) is not part of this version (`TODO_`).
 
-## Feedback
+## Channel count change
 
-`GET /ws` (WebSocket) sends a message when routing, scenes, tags or the status of an input change. The web UI follows an API recall through it, so that a scene set from Sofie shows up in every open browser.
+A change of the channel count (by `PUT /api/v1/state`) **keeps the ID** of the sender or receiver (deviation D1 in `IMPLEMENTATION_PLAN.md`). The MXL channel count is fixed per flow, so the backend replaces the MXL flow behind the same sender and updates IS-04 (sender, flow, source, or receiver) at once. Routes of kept channels stay; routes and tags of removed channels are cleared. `TODO_`: whether the flow ID changes, and what a receiver connected by IS-05 does.
 
-## Levels and NMOS source (proposal)
+## NMOS source of an input
 
-- **Levels:** the same WebSocket sends one peak value per channel, about 10 per second, as one small binary frame (one byte per channel, 0 to 255 for -60 dBFS to 0 dBFS, plus a clip flag). The function takes the peak of each block of the input channels it already reads, so no extra copy is needed. Output meters need no data of their own: an output channel shows the level of the input channel that is routed to it. `TODO_` frame layout and rate.
-- **Source of an input:** `GET /inputs/{key}` includes `nmos: { sink, sender, state }` when the flow comes from an NMOS receiver. `state` is `active`, `none` or `disabled`. The function reads it from the node of that receiver: IS-05 `GET .../single/receivers/{id}/active` gives `sender_id` and `master_enable`, and IS-04 gives the `subscription` of the receiver and the label of the sender. Changes arrive through the IS-04 Query API WebSocket subscription or by polling. `TODO_` which of the two.
-- **Registration (proposal):** creating an input without a source flow registers an IS-04 **receiver** for it on the node of this function. Label = name of the input, id = UUIDv5 from the stable key (platform contract V2), formats from the channel count. Renaming updates the label, deleting removes the receiver. The function follows the IS-05 connection of that receiver and reads the flow of the connected sender. `TODO_` how a sender's MXL flow reaches this receiver (transport parameters of an MXL sender) and which API creates the input first.
+`nmos` in an input holds `sink`, `sender`, `state` (`active`, `none` or `disabled`) and `own`. The function reads it from the node of the receiver: IS-05 `GET .../single/receivers/{id}/active` gives `sender_id` and `master_enable`; IS-04 gives the `subscription` of the receiver and the label of the sender. `TODO_` Query API WebSocket subscription or polling.
 
 ## Sofie
 
-Sofie's timeline state resolver has a device that sends HTTP requests; a POST to the recall address above is enough. This needs checking against the Sofie version in use (`TODO_`). Two ways to call it:
-
-- **A timeline object** per scene: the rundown sets the scene when the piece plays.
-- **An action** that the operator triggers.
-
-Open: which Sofie version, and whether a scene call needs a reply that Sofie can read back (for example the active scene via `GET /scenes/active`).
+Sofie's timeline state resolver has a device that sends HTTP requests; a POST to the recall address is enough. Check it against the Sofie version in use (`TODO_`).
 
 ## Open questions
 
-- Default port, and whether the API and the UI share one port as in aPlay (`TODO_`).
+- Default ports, and whether the API and the UI share one port (`TODO_`).
 - Should `recall` wait for the audio to follow, or return at once?
-- Authentication: one token for everything, as in aPlay, or a separate token for scene recall?
-
-## Channel count change (proposal)
-
-A change of the channel count updates the IS-04 receiver (input) or sender, flow and source (output) at once. The MXL channel count is fixed per flow, so the backend needs a new flow behind the scenes (platform contract V3). `TODO_`: how the old flow is retired, and whether a sender keeps its ID.
+- One token for everything, or a separate token for scene recall?

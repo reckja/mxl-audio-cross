@@ -446,11 +446,33 @@ function mkKey(s, name) {
   let key = base, i = 2; while (s.usedKeys.includes(key)) key = base + '-' + i++;
   s.usedKeys.push(key); return key;
 }
-let S;
-try { S = JSON.parse(store.get(STATE_KEY) || 'null'); } catch (e) { S = null; }
+// Backend mode: when the page is served by the function itself, the state lives on the server (GET/PUT api/v1/state).
+// Anywhere else (file, artifact preview) it stays a demo with mock data in localStorage.
+let BACKEND = false;
+function backendLoad() {
+  try { const x = new XMLHttpRequest(); x.open('GET', 'api/v1/state', false); x.send();
+    if (x.status === 200) { const j = JSON.parse(x.responseText); if (j && Array.isArray(j.inputs)) { BACKEND = true; return j; } } } catch (e) { /* no backend */ }
+  return null;
+}
+let S = backendLoad();
+if (!S) { try { S = JSON.parse(store.get(STATE_KEY) || 'null'); } catch (e) { S = null; } }
 if (!S || !Array.isArray(S.inputs)) S = demoState();
 migrate(S);
-const save = () => store.set(STATE_KEY, JSON.stringify(S));
+let lastSent = '', putTimer = null, saveErr = '';
+function backendPut() {
+  const body = JSON.stringify(S); lastSent = body;
+  fetch('api/v1/state', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body })
+    .then(async (r) => { saveErr = r.ok ? '' : ((await r.json().catch(() => ({}))).error || String(r.status)); updateStat(); })
+    .catch((e) => { saveErr = String(e); updateStat(); });
+}
+const save = () => { if (BACKEND) { clearTimeout(putTimer); putTimer = setTimeout(backendPut, 150); } else store.set(STATE_KEY, JSON.stringify(S)); };
+// Changes by other clients (Sofie, scripts, a second browser) arrive on the WebSocket.
+function backendListen() {
+  if (!BACKEND || !window.WebSocket) return;
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'api/v1/ws');
+  ws.onmessage = (ev) => { if (ev.data === lastSent) return; try { const j = JSON.parse(ev.data); if (Array.isArray(j.inputs)) { S = migrate(j); render(); refreshScenes(); } } catch (e) { /* ignore */ } };
+  ws.onclose = () => setTimeout(backendListen, 2000);
+}
 const findIn = (k) => S.inputs.find((x) => x.key === k);
 const findOut = (k) => S.outputs.find((x) => x.key === k);
 const chName = (o, i) => o.channels[i].label || t('chNo', i + 1);
@@ -472,7 +494,7 @@ function applyLang(l) {
   $('#btnTags').replaceChildren(icon('tag'), t('pickEdit')); $('#btnFoldAll').textContent = t('foldAll'); $('#btnUnfoldAll').textContent = t('unfoldAll');
   [...$('#segTheme').children].forEach((b) => { b.textContent = t(b.dataset.v); });
   $('#monStop').title = t('monStop'); $('#monStop').setAttribute('aria-label', t('monStop')); $('#monHint').textContent = t('monHint');
-  $('#conn').title = t('demo'); refreshScenes(); render(); updateMonitor();
+  $('#conn').title = BACKEND ? 'Backend' : t('demo'); refreshScenes(); render(); updateMonitor();
 }
 function buildSegs() {
   $('#segTheme').append(...['auto', 'light', 'dark'].map((v) => h('button', { class: 'btn', 'data-v': v, 'aria-pressed': 'false', onclick: () => applyTheme(v) })));
@@ -818,7 +840,8 @@ function render() {
 }
 function armed2(btn, action) { let timer = null; btn.addEventListener('click', () => { if (btn.hasAttribute('data-armed')) { clearTimeout(timer); action(); return; } btn.setAttribute('data-armed', ''); btn.style.cssText = 'background:var(--danger);color:var(--bg);border-color:var(--danger)'; timer = setTimeout(() => { btn.removeAttribute('data-armed'); btn.style.cssText = ''; }, 3000); }); }
 const cellAt = (r, c) => $(`.cell[data-r="${r}"][data-c="${c}"]`);
-function updateStat() { const total = S.outputs.reduce((a, o) => a + o.channels.length, 0), routed = S.outputs.reduce((a, o) => a + o.channels.filter((c) => c.src).length, 0);
+function updateStat() { if (saveErr) { $('#stat').textContent = 'Server: ' + saveErr; return; }
+   const total = S.outputs.reduce((a, o) => a + o.channels.length, 0), routed = S.outputs.reduce((a, o) => a + o.channels.filter((c) => c.src).length, 0);
   $('#stat').textContent = t('stat', S.inputs.length, S.outputs.length, routed, total); updateSceneActive(); }
 function foldAll(on) { S.inputs.forEach((x) => { x.collapsed = on; }); S.outputs.forEach((x) => { x.collapsed = on; }); save(); render(); }
 
@@ -927,6 +950,9 @@ window.addEventListener('storage', (e) => { if (e.key === THEME_KEY) applyTheme(
 buildSegs();
 applyTheme(store.get(THEME_KEY) || 'auto');
 applyLang(store.get(LANG_KEY) || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en'));
+// TODO_: meters, CPU and the registry status stay simulated until the backend sends real values; hide the fake ones.
+if (BACKEND) { $('#cpu').hidden = true; $('#nmosSync').hidden = true; }
+backendListen();
 })();
 </script>
 </body>

@@ -113,3 +113,7 @@ Der Entwurf der ganzen API steht in `docs/api.md`. **Die Demo hat keinen Server.
 - Der Chip **NMOS-Registry** im Kopf zeigt, wann die letzte Änderung gesendet wurde (Hover: Protokoll). Anlegen, Umbenennen, Bemerkung, Kanalnamen, Kanalzahl und Löschen gehen sofort an die Registry.
 - Der Chip **CPU** zeigt die Auslastung der Funktion (Demo: simuliert).
 - In der Tag-Leiste können **mehrere Tags** gewählt werden; die Matrix zeigt die Vereinigung. **Alle** hebt die Auswahl auf.
+
+## Demo und Backend
+
+Wird die Seite von der Funktion selbst ausgeliefert, arbeitet sie mit dem echten Zustand: Jede Änderung wird auf dem Server gespeichert, und Änderungen anderer Clients (Szenen-Aufruf per API, ein zweiter Browser) erscheinen sofort. An anderer Stelle geöffnet (Datei, Vorschau) ist es eine Demo mit Testdaten in diesem Browser. In beiden Fällen sind Pegel und Hören noch simuliert, bis die MXL-Anbindung getestet ist.

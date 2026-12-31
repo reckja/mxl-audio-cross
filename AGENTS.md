@@ -1,11 +1,12 @@
 # Rules for the coding agent
 
-Derived from the aPlay `AGENTS.md`. This repository has no specification yet; until there is one, `docs/UI-WISHES.md` and `docs/api.md` (a draft) are the reference. If something is unclear or contradicts itself, ask the owner before writing code.
+Derived from the aPlay `AGENTS.md`. `SPECIFICATION.md` is the reference for behaviour, `IMPLEMENTATION_PLAN.md` for steps and deviations, `docs/UI-WISHES.md` and `docs/api.md` for the UI and the API. If something is unclear or contradicts itself, ask the owner before writing code.
 
 ## Language and tools
 - Code, comments, commit messages, README: English. Short, simple sentences. The manual is English and German.
 - The WebUI is one HTML file without dependencies, CDN or build step.
-- Backend language and build tools: `TODO_` (not decided). If it becomes Rust like aPlay, pin MXL to a commit and add the aPlay checks (`cargo fmt`, `cargo clippy -D warnings`, `cargo test`).
+- Backend: Rust, like aPlay and the MXL Audio Mixer. The MXL C API is bound by FFI at a pinned commit. IS-04 and IS-05 are written in Rust (no nmos-cpp). Before every merge: `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --all`.
+- No allocation, locks, logging, file or network access in the audio thread.
 
 ## Workflow
 - No push to `main`, no force-push, no deleting or moving tags. Every change goes through a branch and a pull request.

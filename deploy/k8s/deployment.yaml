@@ -1,0 +1,99 @@
+# Example manifest. Host names and addresses are placeholders (example.com, 192.0.2.0/24).
+# Ports are TODO_ until the specification fixes them.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mxl-audio-cross
+  labels:
+    app: mxl-audio-cross
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: mxl-audio-cross
+  template:
+    metadata:
+      labels:
+        app: mxl-audio-cross
+    spec:
+      terminationGracePeriodSeconds: 30   # TODO_ keep above SHUTDOWN_TIMEOUT_S
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mxl-audio-cross
+          image: ghcr.io/reckja/mxl-audio-cross:0.1.0   # TODO_ pin a release, ideally by digest
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: WEB_PORT, value: "TODO_" }
+            - { name: NMOS_PORT, value: "TODO_" }
+            - { name: NMOS_SEED, value: "TODO_" }
+            - { name: NMOS_LABEL, value: "Audio Cross" }
+            - { name: NMOS_REGISTRY_ADDRESS, value: "registry.example.com" }
+            - { name: MXL_DOMAIN_SCAN_PATH, value: "/dev/shm/mxl" }   # TODO_ confirm path
+            - { name: STATE_DIR, value: "/config" }
+            - { name: SHUTDOWN_TIMEOUT_S, value: "TODO_" }
+            - { name: LOG_LEVEL, value: "info" }
+            - name: API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: mxl-audio-cross
+                  key: api-token
+                  optional: true
+          ports:
+            - { name: web, containerPort: 0 }    # TODO_ WEB_PORT
+            - { name: nmos, containerPort: 0 }   # TODO_ NMOS_PORT
+          livenessProbe:
+            httpGet: { path: /livez, port: web }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /readyz, port: web }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              # Add SYS_NICE only if real-time scheduling is used (TODO_, not decided).
+          resources:
+            requests: { cpu: "TODO_", memory: "TODO_" }
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - { name: mxl, mountPath: /dev/shm/mxl }   # TODO_ the MXL domain must be shared with the other containers
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: mxl-audio-cross-config
+        - name: mxl
+          hostPath:   # TODO_ how the MXL domain is shared on the node
+            path: /dev/shm/mxl
+            type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mxl-audio-cross-config
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 100Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mxl-audio-cross
+  labels:
+    app: mxl-audio-cross
+spec:
+  selector:
+    app: mxl-audio-cross
+  ports:
+    - { name: web, port: 80, targetPort: web }
+    - { name: nmos, port: 0, targetPort: nmos }   # TODO_ NMOS_PORT
