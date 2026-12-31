@@ -8,8 +8,8 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 1. **+ From MXL** adds an input, a source: choose a flow from the registry (or none yet), give it a name and a remark.
 2. **+ To MXL** creates an output, a new sender: name, format (Mono, Stereo, LCR, 5.1, 7.1, 16 ch or Custom) and channel count.
-3. Click a **crosspoint** (the circle where an input row meets an output column) to send that input channel to that output channel. Click again to clear it.
-4. Use the **headphones** on a row or column header to listen to one channel.
+3. Click a **crosspoint** (the circle where an input column on top meets an output row) to send that input channel to that output channel. Click again to clear it.
+4. Use the **headphones** on a column or row header to listen to one channel.
 5. Save the routing as a **scene** to recall it later.
 
 ## Concepts
@@ -37,11 +37,11 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 ## The matrix
 
-- **Rows** are the channels of the inputs, grouped by input. The arrow button in front of an input name folds the group (a click on the name does the same). A dot in a folded row shows which output channels the input feeds.
-- **Columns** are the channels of the outputs, grouped by output. Every group header shows the name, the remark, the routed count (for example `9/16`) and the tags.
-- **Folding**, as in NMOS Crosspoint. The arrow button in front of an input name, or the one in an output header, folds the group. A folded input hides its channel rows; dots show which outputs it feeds. A folded output becomes one narrow column with its name written vertically; dots show which input channels feed it. **Fold all** and **Unfold all** in the header do every group at once. The state is kept in this browser.
+- **Columns** (top) are the channels of the inputs, **From MXL**, grouped by input. Every group header shows the name, the status, the remark, how many of its channels are used (for example `6/8`) and the tags. A missing input is hatched.
+- **Rows** (below) are the channels of the outputs, **To MXL**, grouped by output. The group row shows the name, the remark and the routed count (for example `9/16`). The arrow button in front of an output name folds the group (a click on the name does the same). A dot in a group row shows which input channels feed that output.
+- **Folding**, as in NMOS Crosspoint. The arrow button in an input header (top) or in front of an output name (left) folds the group. A folded output hides its channel rows; dots show which input channels feed it. A folded input becomes one narrow column with its name written vertically; dots show which outputs it feeds. **Fold all** and **Unfold all** in the header do every group at once. The state is kept in this browser.
 - Hovering a crosspoint highlights its row and column.
-- **Keyboard:** Tab enters the matrix, the arrow keys move between crosspoints (folded outputs are skipped), Home and End jump to the first and last column, Space or Enter sets or clears the crosspoint.
+- **Keyboard:** Tab enters the matrix, the arrow keys move between crosspoints (folded inputs are skipped), Home and End jump to the first and last column, Space or Enter sets or clears the crosspoint.
 
 ## Inputs and outputs
 
@@ -55,7 +55,7 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 - Every input and output has a **remark**. It appears under the name and as a tooltip.
 - A **tag** marks a group of channels, for example *Commentary* or *Hall*. **Tags are global: one tag can hold channels of any input or output.** Open the **Tags** button in the header, or the tag button of an input or output (that device is then open). Give the tag a name and a remark, then pick its channels per input or output. **All** and **None** set a whole input or output at once.
-- Tags show as chips on the channel rows of the inputs and in the group header of an output with their channel numbers there. The remark of a tag is its tooltip, and the tooltip also shows how many channels the tag holds in all.
+- Tags show as chips on the channel rows of the outputs and in the group header of an input with their channel numbers there. The remark of a tag is its tooltip, and the tooltip also shows how many channels the tag holds in all.
 
 ## Listening
 

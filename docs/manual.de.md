@@ -8,8 +8,8 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 1. **+ Von MXL** fügt einen Eingang hinzu, eine Quelle: einen Flow aus der Registry wählen (oder noch keinen), Namen und Bemerkung eingeben.
 2. **+ Nach MXL** legt einen Ausgang an, einen neuen Sender: Name, Format (Mono, Stereo, LCR, 5.1, 7.1, 16 ch oder Custom) und Kanalzahl.
-3. Klicke einen **Kreuzpunkt** (den Kreis, wo sich eine Eingangszeile und eine Ausgangsspalte treffen), um diesen Eingangskanal auf diesen Ausgangskanal zu legen. Nochmals klicken löscht ihn.
-4. Mit den **Kopfhörern** im Zeilen- oder Spaltenkopf hörst du einen Kanal ab.
+3. Klicke einen **Kreuzpunkt** (den Kreis, wo sich eine Eingangsspalte oben und eine Ausgangszeile treffen), um diesen Eingangskanal auf diesen Ausgangskanal zu legen. Nochmals klicken löscht ihn.
+4. Mit den **Kopfhörern** im Spalten- oder Zeilenkopf hörst du einen Kanal ab.
 5. Speichere das Routing als **Szene**, um es später abzurufen.
 
 ## Begriffe
@@ -37,11 +37,11 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 ## Die Matrix
 
-- **Zeilen** sind die Kanäle der Eingänge, gruppiert nach Eingang. Der Pfeil-Knopf vor dem Eingangsnamen klappt die Gruppe zu (ein Klick auf den Namen tut dasselbe). Ein Punkt in einer zugeklappten Zeile zeigt, welche Ausgangskanäle der Eingang speist.
-- **Spalten** sind die Kanäle der Ausgänge, gruppiert nach Ausgang. Jeder Gruppenkopf zeigt Name, Bemerkung, die Zahl der belegten Kanäle (zum Beispiel `9/16`) und die Tags.
-- **Zuklappen**, wie im NMOS Crosspoint. Der Pfeil-Knopf vor dem Eingangsnamen oder der im Ausgangskopf klappt die Gruppe zu. Ein zugeklappter Eingang blendet seine Kanalzeilen aus, Punkte zeigen, welche Ausgänge er speist. Ein zugeklappter Ausgang wird eine schmale Spalte mit senkrecht geschriebenem Namen, Punkte zeigen, welche Eingangskanäle ihn speisen. **Alle zuklappen** und **Alle aufklappen** in der Kopfzeile erledigen alle Gruppen auf einmal. Der Zustand bleibt in diesem Browser erhalten.
+- **Spalten** (oben) sind die Kanäle der Eingänge, **Von MXL**, gruppiert nach Eingang. Jeder Gruppenkopf zeigt Name, Status, Bemerkung, wie viele seiner Kanäle benutzt werden (zum Beispiel `6/8`) und die Tags. Ein fehlender Eingang ist schraffiert.
+- **Zeilen** (unten) sind die Kanäle der Ausgänge, **Nach MXL**, gruppiert nach Ausgang. Die Gruppenzeile zeigt Name, Bemerkung und die Zahl der belegten Kanäle (zum Beispiel `9/16`). Der Pfeil-Knopf vor dem Ausgangsnamen klappt die Gruppe zu (ein Klick auf den Namen tut dasselbe). Ein Punkt in der Gruppenzeile zeigt, welche Eingangskanäle diesen Ausgang speisen.
+- **Zuklappen**, wie im NMOS Crosspoint. Der Pfeil-Knopf im Eingangskopf (oben) oder vor dem Ausgangsnamen (links) klappt die Gruppe zu. Ein zugeklappter Ausgang blendet seine Kanalzeilen aus, Punkte zeigen, welche Eingangskanäle ihn speisen. Ein zugeklappter Eingang wird eine schmale Spalte mit senkrecht geschriebenem Namen, Punkte zeigen, welche Ausgänge er speist. **Alle zuklappen** und **Alle aufklappen** in der Kopfzeile erledigen alle Gruppen auf einmal. Der Zustand bleibt in diesem Browser erhalten.
 - Über einem Kreuzpunkt werden seine Zeile und Spalte hervorgehoben.
-- **Tastatur:** Tab springt in die Matrix, die Pfeiltasten bewegen zwischen den Kreuzpunkten (zugeklappte Ausgänge werden übersprungen), Pos1 und Ende springen zur ersten und letzten Spalte, Leertaste oder Enter setzt oder löscht den Kreuzpunkt.
+- **Tastatur:** Tab springt in die Matrix, die Pfeiltasten bewegen zwischen den Kreuzpunkten (zugeklappte Eingänge werden übersprungen), Pos1 und Ende springen zur ersten und letzten Spalte, Leertaste oder Enter setzt oder löscht den Kreuzpunkt.
 
 ## Ein- und Ausgänge
 
@@ -55,7 +55,7 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 - Jeder Ein- und Ausgang hat eine **Bemerkung**. Sie steht unter dem Namen und als Tooltip.
 - Ein **Tag** markiert eine Gruppe von Kanälen, zum Beispiel *Kommentar* oder *Hall*. **Tags sind global: ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.** Öffne die **Tags**-Taste in der Kopfzeile oder die Tag-Taste eines Ein- oder Ausgangs (dieses Gerät ist dann aufgeklappt). Gib dem Tag einen Namen und eine Bemerkung und wähle seine Kanäle je Ein- oder Ausgang. **Alle** und **Keine** setzen einen ganzen Ein- oder Ausgang auf einmal.
-- Tags erscheinen als Chips in den Kanalzeilen der Eingänge und im Gruppenkopf eines Ausgangs mit den Kanalnummern dort. Die Bemerkung eines Tags ist sein Tooltip, der Tooltip zeigt auch, wie viele Kanäle der Tag insgesamt enthält.
+- Tags erscheinen als Chips in den Kanalzeilen der Ausgänge und im Gruppenkopf eines Eingangs mit den Kanalnummern dort. Die Bemerkung eines Tags ist sein Tooltip, der Tooltip zeigt auch, wie viele Kanäle der Tag insgesamt enthält.
 
 ## Abhören
 

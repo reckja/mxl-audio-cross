@@ -98,25 +98,25 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .hdr { position: sticky; top: 0; z-index: 4; background: var(--panel); }
 .corner { grid-row: span 2; z-index: 6; left: 0; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2);
   padding: 8px 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: calc(var(--h1) + var(--h2)); }
-.ogrp { height: var(--h1); padding: 6px 8px; border-left: 1px solid var(--line2); border-bottom: 1px solid var(--line);
+.cgrp { height: var(--h1); padding: 6px 8px; border-left: 1px solid var(--line2); border-bottom: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
-.ogrp .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ogrp .nt { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; }
-.ogrp .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; align-items: center; }
-.ogrp .btn.sq { width: 24px; min-height: 24px; }
-.och { top: var(--h1); height: var(--h2); z-index: 4; border-bottom: 1px solid var(--line2); border-left: 1px solid var(--line);
+.cgrp .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cgrp .nt { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; }
+.cgrp .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; align-items: center; }
+.cgrp .btn.sq { width: 24px; min-height: 24px; }
+.cch { top: var(--h1); height: var(--h2); z-index: 4; border-bottom: 1px solid var(--line2); border-left: 1px solid var(--line);
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 0 6px; gap: 4px; }
-.och.gstart { border-left-color: var(--line2); }
-.och .vl { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; white-space: nowrap; color: var(--text); }
-.och .vl .n { color: var(--faint); margin-top: 3px; }
+.cch.gstart { border-left-color: var(--line2); }
+.cch .vl { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; white-space: nowrap; color: var(--text); }
+.cch .vl .n { color: var(--faint); margin-top: 3px; }
 .left { position: sticky; left: 0; z-index: 3; background: var(--bg); border-right: 1px solid var(--line2); }
-.igrp { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 4px; min-height: 46px; background: var(--panel);
+.rgrp { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 4px; min-height: 46px; background: var(--panel);
   border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line); }
-.igrp .txt { flex: 1; min-width: 0; }
-.igrp .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }
-.igrp .nt { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.igrp .tools { display: flex; gap: 4px; align-items: center; }
-.igrp .btn.sq { width: 24px; min-height: 24px; }
+.rgrp .txt { flex: 1; min-width: 0; }
+.rgrp .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }
+.rgrp .nt { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rgrp .tools { display: flex; gap: 4px; align-items: center; }
+.rgrp .btn.sq { width: 24px; min-height: 24px; }
 .fold { width: 32px; height: 32px; }
 .fold svg { transition: transform 90ms; }
 .fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
@@ -129,11 +129,11 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
   display: flex; align-items: center; justify-content: center; }
 .gcell.gstart { border-left-color: var(--line2); }
 .gcell i { width: 6px; height: 6px; border-radius: 50%; background: var(--edit); }
-.ich { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; height: var(--cw); border-bottom: 1px solid var(--line); }
-.ich .n { width: 20px; text-align: right; color: var(--faint); font-size: 11px; }
-.ich .lb { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ich .chip { margin-left: 2px; }
-.row-off .ich .lb, .row-off .ich .n { color: var(--faint); }
+.rch { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; height: var(--cw); border-bottom: 1px solid var(--line); }
+.rch .n { width: 20px; text-align: right; color: var(--faint); font-size: 11px; }
+.rch .lb { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rch .chip { margin-left: 2px; }
+.row-off .rch .lb, .row-off .rch .n { color: var(--faint); }
 .row-off.left { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 7px); }
 .cell { height: var(--cw); border: 0; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); background: transparent; padding: 0;
   display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; border-radius: 0; }
@@ -145,14 +145,16 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .cell.off[aria-pressed="true"]::after { background: transparent; border: 2px dashed var(--standby); }
 .cell:focus-visible { outline-offset: -2px; z-index: 2; }
 
-/* Folded outputs, tag manager, copy */
+/* Missing input column, tag manager, copy */
+.col-off { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 7px); }
+.cgrp .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; align-items: center; }
 [hidden] { display: none !important; }
 .tagrow { display: flex; gap: 4px; overflow: hidden; flex-wrap: nowrap; min-height: 18px; }
-.ogrp .nmrow { display: flex; align-items: center; gap: 4px; }
-.ogrp .nmrow .nm { flex: 1; min-width: 0; }
-.ogrp .fold, .igrp .fold { width: 24px; height: 24px; min-height: 24px; flex: none; }
-.ogrp.ocol { align-items: center; padding: 6px 2px; gap: 6px; border-left: 1px solid var(--line2); }
-.ocolh { justify-content: flex-end; }
+.cgrp .nmrow { display: flex; align-items: center; gap: 4px; }
+.cgrp .nmrow .nm { flex: 1; min-width: 0; }
+.cgrp .fold, .rgrp .fold { width: 24px; height: 24px; min-height: 24px; flex: none; }
+.cgrp.cgrp-fold { align-items: center; padding: 6px 2px; gap: 6px; border-left: 1px solid var(--line2); }
+.cch-fold { justify-content: flex-end; }
 .sum { border-bottom: 1px solid var(--line); border-left: 1px solid var(--line2); height: var(--cw); display: flex; align-items: center; justify-content: center; background: var(--panel); }
 .sum.off { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 7px); }
 .sum i { width: 8px; height: 8px; border-radius: 50%; background: var(--edit); }
@@ -253,7 +255,7 @@ const I18N = {
   en: {
     title: 'MXL Audio Cross', demo: 'Demo: mock data, no backend', addIn: '+ From MXL', addOut: '+ To MXL', scenes: 'Scenes',
     sceneNone: '— none —', recall: 'Recall', save: 'Save…', del: 'Delete', delArmed: 'Press again', settings: 'Settings', manual: 'Manual',
-    light: 'Light', dark: 'Dark', auto: 'Auto', corner: 'From MXL ↓  To MXL →', status_online: 'online', status_missing: 'missing',
+    light: 'Light', dark: 'Dark', auto: 'Auto', corner: 'From MXL →  To MXL ↓', status_online: 'online', status_missing: 'missing',
     statusTip: 'Demo: click to switch between online and missing', stat: '{0} inputs from MXL · {1} outputs to MXL · {2} of {3} output channels routed',
     cancel: 'Cancel', ok: 'OK', create: 'Create', apply: 'Apply', name: 'Name', remark: 'Remark', remarkPh: 'Optional note',
     namePh: 'Short name', format: 'Format', channels: 'Channels', sourceFlow: 'Source flow', noFlow: '— none yet —',
@@ -278,7 +280,7 @@ const I18N = {
   de: {
     title: 'MXL Audio Cross', demo: 'Demo: Testdaten, kein Backend', addIn: '+ Von MXL', addOut: '+ Nach MXL', scenes: 'Szenen',
     sceneNone: '— keine —', recall: 'Abrufen', save: 'Speichern…', del: 'Löschen', delArmed: 'Nochmals drücken', settings: 'Einstellungen', manual: 'Handbuch',
-    light: 'Hell', dark: 'Dunkel', auto: 'Auto', corner: 'Von MXL ↓  Nach MXL →', status_online: 'online', status_missing: 'fehlt',
+    light: 'Hell', dark: 'Dunkel', auto: 'Auto', corner: 'Von MXL →  Nach MXL ↓', status_online: 'online', status_missing: 'fehlt',
     statusTip: 'Demo: Klick wechselt zwischen online und fehlt', stat: '{0} Eingänge von MXL · {1} Ausgänge nach MXL · {2} von {3} Ausgangskanälen belegt',
     cancel: 'Abbrechen', ok: 'OK', create: 'Anlegen', apply: 'Übernehmen', name: 'Name', remark: 'Bemerkung', remarkPh: 'Optionale Notiz',
     namePh: 'Kurzer Name', format: 'Format', channels: 'Kanäle', sourceFlow: 'Quell-Flow', noFlow: '— noch keiner —',
@@ -593,56 +595,64 @@ function render() {
   const sc = $('#scroll'); const sl = sc.scrollLeft, st = sc.scrollTop; const grid = $('#grid');
   inLamps.clear(); outLamps.clear(); listenBtns.length = 0;
   const cw = CW(); document.documentElement.style.setProperty('--cw', cw + 'px');
-  // A folded output is one narrow column; an unfolded one has a column per channel.
+  // Layout: the inputs (from MXL) are the columns on top, the outputs (to MXL) are the rows below.
+  // A folded input is one narrow column; an unfolded one has a column per channel.
   const cols = [];
-  S.outputs.forEach((o) => {
-    if (o.collapsed) { cols.push({ o, j: -1, w: Math.max(cw, 64), gs: true, folded: true }); return; }
-    const n = o.channels.length; const w = Math.max(cw, Math.ceil(MIN_GROUP / n)); o.channels.forEach((c, j) => cols.push({ o, j, w, gs: j === 0 }));
+  S.inputs.forEach((inp) => {
+    if (inp.collapsed) { cols.push({ inp, i: -1, w: Math.max(cw, 64), gs: true, folded: true }); return; }
+    const n = inp.channels.length; const w = Math.max(cw, Math.ceil(MIN_GROUP / n)); inp.channels.forEach((c, i) => cols.push({ inp, i, w, gs: i === 0 }));
   });
   if (!S.inputs.length || !S.outputs.length) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('emptyMsg') })); NAV.rows = 0; NAV.active = []; updateStat(); return; }
   grid.style.display = 'grid'; grid.style.gridTemplateColumns = `var(--infow) ${cols.map((c) => c.w + 'px').join(' ')}`; grid.style.gridTemplateRows = 'var(--h1) var(--h2)';
   const kids = [];
   kids.push(h('div', { class: 'hdr corner' }, h('span', { class: 'label', text: t('corner') }), h('span', { class: 'hint', text: t('noteSilence') })));
+  S.inputs.forEach((inp) => {
+    const off = inp.status === 'missing';
+    const used = inp.channels.filter((_, i) => S.outputs.some((o) => feeds(o, inp.key, i))).length;
+    const chip = h('span', { class: 'chip mono', title: inp.name, text: `${used}/${inp.channels.length}` });
+    const toggle = () => { inp.collapsed = !inp.collapsed; save(); render(); };
+    if (inp.collapsed) { kids.push(h('div', { class: 'hdr cgrp cgrp-fold' + (off ? ' col-off' : ''), title: off ? `${inp.name} (${t('status_missing')})` : inp.name }, foldBtn(inp), chip)); return; }
+    const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
+      onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
+    const tagChips = S.tags.filter((g) => tagChs(g, 'in', inp.key).length).map((g) => tagChip(g, `${g.name} ${rangeText(tagChs(g, 'in', inp.key))}`));
+    kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${inp.channels.length}` },
+      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name, style: 'cursor:pointer', onclick: toggle, text: inp.name }), status),
+      h('div', { class: 'nt', title: inp.note || inp.flow || '', style: 'cursor:pointer', onclick: toggle, text: inp.note || inp.flow || '' }),
+      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')),
+        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'in', key: inp.key }) }, icon('tag')), chip), h('div', { class: 'tagrow' }, tagChips)));
+  });
+  cols.forEach((c) => {
+    const off = c.inp.status === 'missing';
+    if (c.folded) { kids.push(h('div', { class: 'hdr cch gstart cch-fold' + (off ? ' col-off' : ''), title: c.inp.name }, h('span', { class: 'vl', text: c.inp.name }))); return; }
+    const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
+    const tg = tagsAt('in', c.inp.key, c.i).map((x) => x.name).join(', ');
+    kids.push(h('div', { class: 'hdr cch' + (c.gs ? ' gstart' : '') + (off ? ' col-off' : ''), title: tg ? `${chName(c.inp, c.i)} · ${tg}` : chName(c.inp, c.i) },
+      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, h('span', { class: 'vl' }, chName(c.inp, c.i), h('span', { class: 'n mono', text: ' ' + (c.i + 1) }))));
+  });
+  let r = 0;
   S.outputs.forEach((o) => {
     const routed = o.channels.filter((c) => c.src).length;
     const chip = h('span', { class: 'chip mono', title: o.name, text: `${routed}/${o.channels.length}` });
-    if (o.collapsed) { kids.push(h('div', { class: 'hdr ogrp ocol' }, foldBtn(o), chip)); return; }
+    const toggle = () => { o.collapsed = !o.collapsed; save(); render(); };
     const clr = h('button', { class: 'btn sq', type: 'button', title: t('clear'), 'aria-label': t('clear') }, icon('x')); armed2(clr, () => { o.channels.forEach((c) => { c.src = null; }); save(); render(); });
-    const tagChips = S.tags.filter((g) => tagChs(g, 'out', o.key).length).map((g) => tagChip(g, `${g.name} ${rangeText(tagChs(g, 'out', o.key))}`));
-    kids.push(h('div', { class: 'hdr ogrp', style: `grid-column: span ${o.channels.length}` },
-      h('div', { class: 'nmrow' }, h('div', { class: 'nm', title: o.name, text: o.name }), foldBtn(o)), h('div', { class: 'nt', title: o.note || '', text: o.note || '' }),
+    kids.push(h('div', { class: 'left rgrp' },
+      foldBtn(o),
+      h('div', { class: 'txt', style: 'cursor:pointer', title: t('fold'), onclick: toggle }, h('div', { class: 'nm', title: o.name }, h('span', { text: o.name })), h('div', { class: 'nt', title: o.note || '', text: o.note || '' })),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('out', o) }, icon('edit')),
-        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'out', key: o.key }) }, icon('tag')), clr, chip), h('div', { class: 'tagrow' }, tagChips)));
-  });
-  cols.forEach((c) => {
-    if (c.folded) { kids.push(h('div', { class: 'hdr och gstart ocolh', title: c.o.name }, h('span', { class: 'vl', text: c.o.name }))); return; }
-    const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); outLamps.set(`${c.o.key}/${c.j}`, lamp);
-    const tg = tagsAt('out', c.o.key, c.j).map((x) => x.name).join(', ');
-    kids.push(h('div', { class: 'hdr och' + (c.gs ? ' gstart' : ''), title: tg ? `${chName(c.o, c.j)} · ${tg}` : chName(c.o, c.j) },
-      listenButton('out', c.o.key, c.j, 'listenOut'), lamp, h('span', { class: 'vl' }, chName(c.o, c.j), h('span', { class: 'n mono', text: ' ' + (c.j + 1) }))));
-  });
-  let r = 0;
-  S.inputs.forEach((inp) => {
-    const off = inp.status === 'missing';
-    const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
-      onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
-    kids.push(h('div', { class: 'left igrp' + (off ? ' row-off' : '') },
-      foldBtn(inp, 'ifold'),
-      h('div', { class: 'txt', style: 'cursor:pointer', title: t('fold'), onclick: (e) => { if (e.target.closest('.status')) return; inp.collapsed = !inp.collapsed; save(); render(); } }, h('div', { class: 'nm', title: inp.name }, h('span', { text: inp.name }), status), h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' })),
-      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')),
-        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'in', key: inp.key }) }, icon('tag')))));
-    cols.forEach((c) => { const used = c.folded ? feeds(c.o, inp.key) : (c.o.channels[c.j].src && c.o.channels[c.j].src.in === inp.key); kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') }, used ? h('i') : null)); });
-    if (inp.collapsed) return;
-    inp.channels.forEach((ch, i) => {
-      const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); inLamps.set(`${inp.key}/${i}`, lamp);
-      const tg = tagsAt('in', inp.key, i);
-      kids.push(h('div', { class: 'left ich' + (off ? ' row-off' : ''), title: tg.map((x) => x.note ? `${x.name}: ${x.note}` : x.name).join('\n') },
-        lamp, h('span', { class: 'n mono', text: String(i + 1) }), h('span', { class: 'lb', text: chName(inp, i) }), tg.map((g) => tagChip(g)), listenButton('in', inp.key, i, 'listenIn')));
+        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'out', key: o.key }) }, icon('tag')), clr, chip)));
+    cols.forEach((c) => { const used = c.folded ? feeds(o, c.inp.key) : feeds(o, c.inp.key, c.i); kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') + (c.inp.status === 'missing' ? ' col-off' : '') }, used ? h('i') : null)); });
+    if (o.collapsed) return;
+    o.channels.forEach((ch, j) => {
+      const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); outLamps.set(`${o.key}/${j}`, lamp);
+      const tg = tagsAt('out', o.key, j);
+      kids.push(h('div', { class: 'left rch', title: tg.map((x) => x.note ? `${x.name}: ${x.note}` : x.name).join('\n') },
+        lamp, h('span', { class: 'n mono', text: String(j + 1) }), h('span', { class: 'lb', text: chName(o, j) }), tg.map((g) => tagChip(g)), listenButton('out', o.key, j, 'listenOut')));
       cols.forEach((c, ci) => {
-        if (c.folded) { kids.push(h('div', { class: 'sum gstart' + (off ? ' off' : '') }, feeds(c.o, inp.key, i) ? h('i') : null)); return; }
-        const src = c.o.channels[c.j].src; const on = !!src && src.in === inp.key && src.ch === i;
+        const off = c.inp.status === 'missing';
+        if (c.folded) { kids.push(h('div', { class: 'sum gstart' + (off ? ' off' : '') }, ch.src && ch.src.in === c.inp.key ? h('i') : null)); return; }
+        const on = !!ch.src && ch.src.in === c.inp.key && ch.src.ch === c.i;
         kids.push(h('button', { class: 'cell' + (c.gs ? ' gstart' : '') + (off ? ' off' : ''), type: 'button', 'aria-pressed': String(on), tabindex: '-1',
-          'aria-label': t('routeAria', inp.name, chName(inp, i), c.o.name, chName(c.o, c.j)), 'data-r': r, 'data-c': ci, 'data-oi': c.o.key, 'data-oc': c.j, 'data-ii': inp.key, 'data-ic': i })); });
+          'aria-label': t('routeAria', c.inp.name, chName(c.inp, c.i), o.name, chName(o, j)), 'data-r': r, 'data-c': ci, 'data-oi': o.key, 'data-oc': j, 'data-ii': c.inp.key, 'data-ic': c.i })); });
       r++;
     });
   });
