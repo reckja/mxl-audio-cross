@@ -402,6 +402,7 @@ mod tests {
         Input {
             key: key.into(),
             name: key.into(),
+            name_auto: false,
             note: String::new(),
             status: "online".into(),
             collapsed: false,

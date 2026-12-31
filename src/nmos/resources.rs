@@ -231,6 +231,7 @@ pub(crate) fn test_state() -> State {
         inputs: vec![Input {
             key: "in-a".into(),
             name: "Studio".into(),
+            name_auto: false,
             note: String::new(),
             status: "online".into(),
             collapsed: false,

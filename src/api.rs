@@ -367,6 +367,7 @@ mod tests {
         s.inputs.push(Input {
             key: "a".into(),
             name: "A".into(),
+            name_auto: false,
             note: String::new(),
             status: "online".into(),
             collapsed: false,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Inputs: the format follows from the channel count (1 Mono, 2 Stereo, 4 Quad, 6 5.1, 8 7.1, otherwise "N ch"); the format picker of the input dialog is gone. New input field `name_auto`: while set (empty name in the dialog) the name follows the label of the connected NMOS sender; a name set by a user stays. Old states load with `name_auto: false`. The 5.1.4, 7.1.4, 8 ch and 16 ch presets remain for outputs only.
+
 ## [0.2.0-rc.1] - 2026-12-31
 
 First release candidate for the test on the real platform. Backend (API, NMOS IS-04/IS-05, real libmxl engine), WebUI with meters and delay display, image with libmxl. Not yet tested on the real platform or with a real NMOS registry; open points are marked `TODO_`.

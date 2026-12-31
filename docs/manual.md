@@ -6,7 +6,7 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 ## Quick start
 
-1. **+ From MXL** adds an input, a source: choose a flow from the registry (or none yet), give it a name and a remark.
+1. **+ From MXL** adds an input. Every input is one NMOS receiver with stable IDs. Give it a channel count and optionally a name and a remark. The format follows from the channel count: 1 is Mono, 2 is Stereo, 4 is Quad (L R Ls Rs), 6 is 5.1, 8 is 7.1, any other count is a block of *N* ch with the channel names 1…N. If you leave the name empty, it follows the connected sender (cut to 24 characters). A name you set yourself stays, also when another sender is connected. Emptying the name in the edit dialog makes it follow the sender again.
 2. **+ To MXL** creates an output, a new sender: name, format (Mono, Stereo, LCR, 5.1, 5.1.4, 7.1, 7.1.4, 8 ch, 16 ch or Custom) and channel count.
 3. Click a **crosspoint** (the circle where an input column on top meets an output row) to send that input channel to that output channel. Click again to clear it.
 4. Use the **headphones** on a column or row header to listen to one channel.

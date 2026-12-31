@@ -124,6 +124,9 @@ async fn run(cfg: Config) -> Result<i32> {
                             i.nmos.state = st.into();
                             changed = true;
                         }
+                        if i.follow_sender() {
+                            changed = true;
+                        }
                     }
                 }
                 *app.nmos_status.write().unwrap() = serde_json::json!({
