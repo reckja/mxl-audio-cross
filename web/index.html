@@ -42,7 +42,7 @@
   --sel: color-mix(in srgb, var(--edit) 15%, transparent);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --infow: 252px; --h1: 112px; --h2: 140px;
+  --infow: 252px; --h1: 112px; --h2: 180px;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -108,7 +108,9 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
   display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 0 6px; gap: 4px; }
 .cch.gstart { border-left-color: var(--line2); }
 .cch .vl { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; white-space: nowrap; color: var(--text); }
-.cch .vl .n { color: var(--faint); margin-top: 3px; }
+.cch .vn { color: var(--faint); flex: none; }
+.cch .vt { flex: 1 1 0; min-height: 0; max-height: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cch .vt .rn { display: inline; }
 .left { position: sticky; left: 0; z-index: 3; background: var(--bg); border-right: 1px solid var(--line2); }
 .rgrp { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 4px; min-height: 46px; background: var(--panel);
   border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line); }
@@ -326,6 +328,7 @@ const I18N = {
     apiCopy: 'Kopieren', copied: 'Kopiert', apiSim: 'API-Aufruf simulieren (Demo)',
   },
 };
+const NAME_MAX = 24; // longest name of an input, output, channel or tag
 const FORMATS = { mono: ['M'], stereo: ['L', 'R'], lcr: ['L', 'R', 'C'], '5.1': ['L', 'R', 'C', 'LFE', 'Ls', 'Rs'],
   '5.1.4': ['L', 'R', 'C', 'LFE', 'Ls', 'Rs', 'Ltf', 'Rtf', 'Ltr', 'Rtr'],
   '7.1': ['L', 'R', 'C', 'LFE', 'Lss', 'Rss', 'Lsr', 'Rsr'],
@@ -402,6 +405,8 @@ function migrate(s) {
     (tg.ch || []).forEach((ch) => g.members.push({ k, key: dev.key, ch })); }); delete dev.tags; };
   s.inputs.forEach((d) => lift(d, 'in')); s.outputs.forEach((d) => lift(d, 'out'));
   Object.keys(s.scenes).forEach((k) => { const v = s.scenes[k]; if (v && !v.map) s.scenes[k] = { name: k, map: v }; if (!s.usedSceneKeys.includes(k)) s.usedSceneKeys.push(k); });
+  const clip = (v) => (typeof v === 'string' ? v.slice(0, NAME_MAX) : v);
+  [...s.inputs, ...s.outputs].forEach((d) => { d.name = clip(d.name); d.channels.forEach((c) => { c.label = clip(c.label); }); }); s.tags.forEach((g) => { g.name = clip(g.name); });
   return s;
 }
 function mkSceneKey(s, name) {
@@ -474,20 +479,20 @@ function armed(btn, label, action) {
 function fmtSelect(def) { return h('select', {}, Object.keys(FORMATS).map((k) => h('option', { value: k, text: FORMAT_NAMES[k], selected: k === def }))); }
 
 function addInputDialog() {
-  const name = h('input', { type: 'text', maxlength: 40, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
+  const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: NAME_MAX0, placeholder: t('remarkPh') });
   const flow = h('select', {}, h('option', { value: '', text: t('noFlow') }), REGISTRY.map((r) => h('option', { value: r.id, text: `${r.label} (${r.ch})` })));
   const fmt = fmtSelect('stereo'), cnt = h('input', { type: 'number', min: 1, max: 64, value: 2 }); const err = errBox();
   const sync = () => { const r = REGISTRY.find((x) => x.id === flow.value); fmt.disabled = cnt.disabled = !!r; if (r) { fmt.value = r.fmt; cnt.value = r.ch; } else if (FORMATS[fmt.value]) cnt.value = FORMATS[fmt.value].length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = !!r || (fmt.value !== 'custom' && fmt.value !== '16') && !r; if (fmt.value === 'custom' && !r) cnt.disabled = false; };
   flow.onchange = sync; fmt.onchange = sync; sync();
   dialog({ title: t('addInTitle'), okText: t('create'), body: [field(t('sourceFlow'), flow), field(t('name'), name), field(t('remark'), note),
     h('div', { class: 'chgrid' }, field(t('format'), fmt), field(t('channels'), cnt)), err],
-    onOk() { const r = REGISTRY.find((x) => x.id === flow.value); const nm = name.value.trim() || (r ? r.label : '');
+    onOk() { const r = REGISTRY.find((x) => x.id === flow.value); const nm = (name.value.trim() || (r ? r.label : '')).slice(0, NAME_MAX);
       if (!nm) { err.textContent = t('needFlowOrName'); return false; }
       const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
       S.inputs.push({ key, name: nm, note: note.value.trim(), flow: r ? r.label : '', status: 'online', collapsed: false, channels: mkChannels(fmt.value, n) }); save(); render(); } });
 }
 function addOutputDialog() {
-  const name = h('input', { type: 'text', maxlength: 40, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
+  const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: NAME_MAX0, placeholder: t('remarkPh') });
   const fmt = fmtSelect('16'), cnt = h('input', { type: 'number', min: 1, max: 64, value: 16 }); const err = errBox();
   const sync = () => { const f = FORMATS[fmt.value]; if (f) cnt.value = f.length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = fmt.value !== 'custom'; };
   fmt.onchange = sync; sync();
@@ -497,8 +502,8 @@ function addOutputDialog() {
       S.outputs.push({ key, name: nm, note: note.value.trim(), status: 'online', channels: mkChannels(fmt.value, n).map((c) => ({ ...c, src: null })) }); save(); render(); } });
 }
 function editDeviceDialog(kind, dev) {
-  const isIn = kind === 'in'; const name = h('input', { type: 'text', maxlength: 40, value: dev.name }), note = h('textarea', { maxlength: 400 }); note.value = dev.note || '';
-  const labels = dev.channels.map((c, i) => h('label', {}, h('span', { class: 'n mono', text: String(i + 1) }), h('input', { type: 'text', maxlength: 24, value: c.label, class: 'in' })));
+  const isIn = kind === 'in'; const name = h('input', { type: 'text', maxlength: NAME_MAX, value: dev.name }), note = h('textarea', { maxlength: NAME_MAX0 }); note.value = dev.note || '';
+  const labels = dev.channels.map((c, i) => h('label', {}, h('span', { class: 'n mono', text: String(i + 1) }), h('input', { type: 'text', maxlength: NAME_MAX, value: c.label, class: 'in' })));
   const err = errBox();
   const del = h('button', { class: 'btn danger', type: 'button' });
   armed(del, t('del'), () => { d.close();
@@ -514,7 +519,7 @@ function editDeviceDialog(kind, dev) {
 }
 // A different channel count is a new output (new flow, new sender): copy the old one, change the count.
 function copyOutputDialog(srcOut) {
-  const name = h('input', { type: 'text', maxlength: 40, value: srcOut.name + t('copySuffix') }), note = h('textarea', { maxlength: 400 }); note.value = srcOut.note || '';
+  const name = h('input', { type: 'text', maxlength: NAME_MAX, value: (srcOut.name + t('copySuffix')).slice(0, NAME_MAX) }), note = h('textarea', { maxlength: NAME_MAX0 }); note.value = srcOut.note || '';
   const cnt = h('input', { type: 'number', min: 1, max: 64, value: srcOut.channels.length });
   const routes = h('input', { type: 'checkbox', checked: true }); const err = errBox();
   dialog({ title: t('copyOutTitle', srcOut.name), okText: t('create'),
@@ -532,7 +537,7 @@ function tagsDialog(focus) {
   const list = h('div', { class: 'db', style: 'padding:0' });
   const devs = () => [...S.inputs.map((dv) => ({ k: 'in', dev: dv })), ...S.outputs.map((dv) => ({ k: 'out', dev: dv }))];
   const redraw = () => { list.replaceChildren(...(tags.length ? [] : [h('div', { class: 'hint', text: t('noTags') })]), ...tags.map((tg) => {
-    const nm = h('input', { type: 'text', class: 'in', maxlength: 30, value: tg.name, placeholder: t('tagName'), oninput: () => { tg.name = nm.value; } });
+    const nm = h('input', { type: 'text', class: 'in', maxlength: NAME_MAX, value: tg.name, placeholder: t('tagName'), oninput: () => { tg.name = nm.value; } });
     const nt = h('textarea', { class: 'in', maxlength: 400, placeholder: t('remarkPh'), oninput: () => { tg.note = nt.value; } }); nt.value = tg.note || '';
     const members = devs().map(({ k, dev }) => {
       const id = k + '/' + dev.key; const mine = () => tg.members.filter((m) => m.k === k && m.key === dev.key);
@@ -703,7 +708,7 @@ function render() {
       onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
     const tagChips = S.tags.filter((g) => tagChs(g, 'in', inp.key).length).map((g) => tagChip(g, `${g.name} ${rangeText(tagChs(g, 'in', inp.key))}`));
     kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${chs.length}` },
-      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, 40, (v) => { inp.name = v; })), status),
+      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, NAME_MAX, (v) => { inp.name = v; })), status),
       h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' }),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')), chip), h('div', { class: 'tagrow' }, tagChips)));
   });
@@ -713,7 +718,7 @@ function render() {
     const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
     const tg = tagsAt('in', c.inp.key, c.i).map((x) => x.name).join(', ');
     kids.push(h('div', { class: 'hdr cch' + (c.gs ? ' gstart' : '') + (off ? ' col-off' : ''), title: tg ? `${chName(c.inp, c.i)} · ${tg}` : chName(c.inp, c.i) },
-      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl' }, renameable('vltxt', chName(c.inp, c.i), 24, (v) => { c.inp.channels[c.i].label = v; }), h('span', { class: 'n mono', text: ' ' + (c.i + 1) }))));
+      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl vn mono', text: String(c.i + 1) }), h('span', { class: 'vl vt', title: chName(c.inp, c.i) }, renameable('vltxt', chName(c.inp, c.i), NAME_MAX, (v) => { c.inp.channels[c.i].label = v; }))));
   });
   let r = 0;
   vout.forEach(({ o, chs }) => {
@@ -722,7 +727,7 @@ function render() {
     const clr = h('button', { class: 'btn sq', type: 'button', title: t('clear'), 'aria-label': t('clear') }, icon('x')); armed2(clr, () => { o.channels.forEach((c) => { c.src = null; }); save(); render(); });
     kids.push(h('div', { class: 'left rgrp' },
       foldBtn(o),
-      h('div', { class: 'txt' }, h('div', { class: 'nm', title: o.name }, renameable('nmtxt', o.name, 40, (v) => { o.name = v; })), h('div', { class: 'nt', title: o.note || '', text: o.note || '' })),
+      h('div', { class: 'txt' }, h('div', { class: 'nm', title: o.name }, renameable('nmtxt', o.name, NAME_MAX, (v) => { o.name = v; })), h('div', { class: 'nt', title: o.note || '', text: o.note || '' })),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('out', o) }, icon('edit')), clr, chip)));
     cols.forEach((c) => { const used = c.folded ? feeds(o, c.inp.key) : feeds(o, c.inp.key, c.i); kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') + (c.inp.status === 'missing' ? ' col-off' : '') }, used ? h('i') : null)); });
     if (o.collapsed && !flt) return;
@@ -730,7 +735,7 @@ function render() {
       const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); outLamps.set(`${o.key}/${j}`, lamp);
       const tg = tagsAt('out', o.key, j);
       kids.push(h('div', { class: 'left rch', title: tg.map((x) => x.note ? `${x.name}: ${x.note}` : x.name).join('\n') },
-        lamp, h('span', { class: 'n mono', text: String(j + 1) }), h('span', { class: 'lb' }, renameable('lbtxt', chName(o, j), 24, (v) => { o.channels[j].label = v; })), tagArea('out', o.key, j), listenButton('out', o.key, j, 'listenOut')));
+        lamp, h('span', { class: 'n mono', text: String(j + 1) }), h('span', { class: 'lb' }, renameable('lbtxt', chName(o, j), NAME_MAX, (v) => { o.channels[j].label = v; })), tagArea('out', o.key, j), listenButton('out', o.key, j, 'listenOut')));
       cols.forEach((c, ci) => {
         const off = c.inp.status === 'missing';
         if (c.folded) { kids.push(h('div', { class: 'sum gstart' + (off ? ' off' : '') }, ch.src && ch.src.in === c.inp.key ? h('i') : null)); return; }

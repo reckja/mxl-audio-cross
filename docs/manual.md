@@ -46,6 +46,7 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 ## Inputs and outputs
 
+- **Name length:** names of inputs, outputs, channels and tags are limited to **24 characters**. Longer names in a saved state are shortened when the page loads. A name that does not fit is cut with `…`; the full name is the tooltip.
 - **Rename in place:** click a name (input, output or channel) and type. **Enter** or a click elsewhere saves, **Escape** cancels, an empty name is ignored. Folding is done with the arrow button only.
 - The **pencil** opens the editor: name, remark and the name of every channel. The channel count cannot be changed.
 - **Delete** (red, press twice) removes the input or output. Routes that used it are cleared.
