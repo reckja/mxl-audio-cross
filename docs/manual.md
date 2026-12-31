@@ -73,7 +73,9 @@ Every channel has a small level meter (a thin bar, vertical in an input column h
 
 ## Source of an input (NMOS)
 
-When an input comes from an NMOS receiver (a gateway, for example), its header shows what is really connected to that receiver: *From <sender>*, *No sender connected* or *Receiver disabled*. The tooltip names the receiver (the sink). The values come from IS-05 (active connection of the receiver) and IS-04 (the `subscription` of the receiver). Inputs that are native MXL flows show no line. In the draft the values are demo data.
+When an input comes from an NMOS receiver (a gateway, for example), its header shows what is really connected to that receiver: *From <sender>*, *No sender connected* or *Receiver disabled*. The tooltip names the receiver (the sink). The values come from IS-05 (active connection of the receiver) and IS-04 (the `subscription` of the receiver). Inputs that are native MXL flows show no line. **A new input without a source flow is registered in the NMOS registry as a receiver of this function.** Connect a sender to it with your NMOS controller (IS-05); the header then shows which one. Renaming the input renames the receiver, deleting the input removes it from the registry. In the draft nothing is registered yet, the values are demo data.
+
+**Order of the channel header and the channel row:** both use the same order, meter, number, name, tags, listen button; in an input column from top to bottom, in an output row from left to right.
 
 ## Scenes
 

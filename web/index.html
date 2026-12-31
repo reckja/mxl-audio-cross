@@ -42,7 +42,7 @@
   --sel: color-mix(in srgb, var(--edit) 15%, transparent);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --infow: 252px; --h1: 116px; --h2: 190px;
+  --infow: 252px; --h1: 116px; --h2: 200px;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -116,9 +116,9 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .cch.gstart { border-left-color: var(--line2); }
 .cch .vl { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; white-space: nowrap; color: var(--text); }
 .cch .vn { color: var(--faint); flex: none; }
-.cch .vbox { flex: 1 1 0; min-height: 0; width: 100%; display: flex; justify-content: center; gap: 2px; overflow: hidden; }
-.cch .vt, .cch .vg { min-height: 0; max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 12px; }
-.cch .vg { font-size: 10px; line-height: 11px; padding: 4px 0; border: 1px solid var(--line2); border-radius: 99px; background: var(--raised); color: var(--dim); cursor: pointer; }
+.cch .vt { flex: 1 1 0; min-height: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 14px; }
+.cch .vg { flex: 0 1 auto; max-height: 64px; min-height: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 12px; }
+.cch .vg { font-size: 10px; padding: 5px 0; border: 1px solid var(--line2); border-radius: 99px; background: var(--raised); color: var(--dim); cursor: pointer; }
 .cch .vg:hover { color: var(--text); border-color: var(--text); }
 .cch .vt .rn { display: inline; }
 .left { position: sticky; left: 0; z-index: 3; background: var(--bg); border-right: 1px solid var(--line2); }
@@ -315,7 +315,7 @@ const I18N = {
     resetDemo: 'Reset demo data', language: 'Language', closeBtn: 'Close', routeAria: 'Input {0} channel {1} to output {2} channel {3}',
     emptyMsg: 'No inputs or outputs yet. Add an input (a source flow) and an output (a new sender), then click a crosspoint.',
     noteSilence: 'Unrouted output channels carry silence.', outTools: 'Output tools', chNo: 'Channel {0}',
-    srcFrom: 'From', srcNone: 'No sender connected', srcOff: 'Receiver disabled', srcTip: 'Sink (NMOS receiver): {0}\nActive sender per IS-05: {1}\nDemo data, no NMOS connection yet', clickRename: 'Click to rename', tagAll: 'All', tagPick: 'Set tags of channel {0}', pickEdit: 'Edit tags…', pickNone: 'No tags yet.', filterEmpty: 'This tag filter leaves nothing to show.', foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'From MXL', kOut: 'To MXL', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
+    nmosHint: 'Without a source flow, the new input is registered in the NMOS registry as a receiver of this function. Connect a sender to it with your NMOS controller (IS-05). The input header then shows which one.', srcTipOwn: 'Registered in the NMOS registry as receiver «{0}»\nActive sender per IS-05: {1}\nDemo data, no NMOS connection yet', srcFrom: 'From', srcNone: 'No sender connected', srcOff: 'Receiver disabled', srcTip: 'Sink (NMOS receiver): {0}\nActive sender per IS-05: {1}\nDemo data, no NMOS connection yet', clickRename: 'Click to rename', tagAll: 'All', tagPick: 'Set tags of channel {0}', pickEdit: 'Edit tags…', pickNone: 'No tags yet.', filterEmpty: 'This tag filter leaves nothing to show.', foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'From MXL', kOut: 'To MXL', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
     copyOut: 'Copy as new output…', copyOutTitle: 'Copy «{0}» as new output', copySuffix: ' copy', copyRoutes: 'Copy the routes',
     sceneActive: 'Scene', sceneModified: 'changed', via_ui: 'by UI', via_api: 'by API', sceneKeyHint: 'The scene gets a stable key. The API addresses the scene by this key, not by its name.',
     apiTitle: 'Scene API', apiHint: 'A control system such as Sofie recalls a scene with one HTTP call. Replace host and port. The address uses the key of the scene.', apiRecall: 'Recall a scene',
@@ -340,7 +340,7 @@ const I18N = {
     resetDemo: 'Demo-Daten zurücksetzen', language: 'Sprache', closeBtn: 'Schliessen', routeAria: 'Eingang {0} Kanal {1} auf Ausgang {2} Kanal {3}',
     emptyMsg: 'Noch keine Ein- oder Ausgänge. Füge einen Eingang (Quell-Flow) und einen Ausgang (neuer Sender) hinzu und klicke dann einen Kreuzpunkt.',
     noteSilence: 'Nicht belegte Ausgangskanäle führen Stille.', outTools: 'Ausgangs-Werkzeuge', chNo: 'Kanal {0}',
-    srcFrom: 'Von', srcNone: 'Kein Sender verbunden', srcOff: 'Empfänger deaktiviert', srcTip: 'Senke (NMOS-Receiver): {0}\nAktiver Sender laut IS-05: {1}\nDemo-Daten, noch keine NMOS-Verbindung', clickRename: 'Klicken zum Umbenennen', tagAll: 'Alle', tagPick: 'Tags für Kanal {0} setzen', pickEdit: 'Tags bearbeiten…', pickNone: 'Noch keine Tags.', filterEmpty: 'Dieser Tag-Filter lässt nichts übrig.', foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Von MXL', kOut: 'Nach MXL', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
+    nmosHint: 'Ohne Quell-Flow wird der neue Eingang in der NMOS-Registry als Receiver dieser Funktion angemeldet. Verbinde mit deinem NMOS-Controller (IS-05) einen Sender damit. Im Kopf des Eingangs steht dann, welcher.', srcTipOwn: 'In der NMOS-Registry als Receiver «{0}» angemeldet\nAktiver Sender laut IS-05: {1}\nDemo-Daten, noch keine NMOS-Verbindung', srcFrom: 'Von', srcNone: 'Kein Sender verbunden', srcOff: 'Empfänger deaktiviert', srcTip: 'Senke (NMOS-Receiver): {0}\nAktiver Sender laut IS-05: {1}\nDemo-Daten, noch keine NMOS-Verbindung', clickRename: 'Klicken zum Umbenennen', tagAll: 'Alle', tagPick: 'Tags für Kanal {0} setzen', pickEdit: 'Tags bearbeiten…', pickNone: 'Noch keine Tags.', filterEmpty: 'Dieser Tag-Filter lässt nichts übrig.', foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Von MXL', kOut: 'Nach MXL', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
     copyOut: 'Als neuen Ausgang kopieren…', copyOutTitle: '«{0}» als neuen Ausgang kopieren', copySuffix: ' Kopie', copyRoutes: 'Belegungen mitkopieren',
     sceneActive: 'Szene', sceneModified: 'geändert', via_ui: 'über UI', via_api: 'über API', sceneKeyHint: 'Die Szene bekommt einen stabilen Schlüssel. Die API spricht die Szene über diesen Schlüssel an, nicht über den Namen.',
     apiTitle: 'Szenen-API', apiHint: 'Ein Leitsystem wie Sofie ruft eine Szene mit einem HTTP-Aufruf ab. Host und Port ersetzen. Die Adresse enthält den Schlüssel der Szene.', apiRecall: 'Szene abrufen',
@@ -504,14 +504,15 @@ function addInputDialog() {
   const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
   const flow = h('select', {}, h('option', { value: '', text: t('noFlow') }), REGISTRY.map((r) => h('option', { value: r.id, text: `${r.label} (${r.ch})` })));
   const fmt = fmtSelect('stereo'), cnt = h('input', { type: 'number', min: 1, max: 64, value: 2 }); const err = errBox();
-  const sync = () => { const r = REGISTRY.find((x) => x.id === flow.value); fmt.disabled = cnt.disabled = !!r; if (r) { fmt.value = r.fmt; cnt.value = r.ch; } else if (FORMATS[fmt.value]) cnt.value = FORMATS[fmt.value].length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = !!r || (fmt.value !== 'custom' && fmt.value !== '16') && !r; if (fmt.value === 'custom' && !r) cnt.disabled = false; };
+  const hint = h('div', { class: 'hint', text: t('nmosHint') });
+  const sync = () => { const r = REGISTRY.find((x) => x.id === flow.value); hint.hidden = !!r; fmt.disabled = cnt.disabled = !!r; if (r) { fmt.value = r.fmt; cnt.value = r.ch; } else if (FORMATS[fmt.value]) cnt.value = FORMATS[fmt.value].length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = !!r || (fmt.value !== 'custom' && fmt.value !== '16') && !r; if (fmt.value === 'custom' && !r) cnt.disabled = false; };
   flow.onchange = sync; fmt.onchange = sync; sync();
   dialog({ title: t('addInTitle'), okText: t('create'), body: [field(t('sourceFlow'), flow), field(t('name'), name), field(t('remark'), note),
-    h('div', { class: 'chgrid' }, field(t('format'), fmt), field(t('channels'), cnt)), err],
+    h('div', { class: 'chgrid' }, field(t('format'), fmt), field(t('channels'), cnt)), hint, err],
     onOk() { const r = REGISTRY.find((x) => x.id === flow.value); const nm = (name.value.trim() || (r ? r.label : '')).slice(0, NAME_MAX);
       if (!nm) { err.textContent = t('needFlowOrName'); return false; }
       const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
-      S.inputs.push({ key, name: nm, note: note.value.trim(), flow: r ? r.label : '', status: 'online', collapsed: false, nmos: r && r.nmos ? { ...r.nmos } : null, channels: mkChannels(fmt.value, n) }); save(); render(); } });
+      S.inputs.push({ key, name: nm, note: note.value.trim(), flow: r ? r.label : '', status: 'online', collapsed: false, nmos: r ? (r.nmos ? { ...r.nmos } : null) : { sink: nm + ' / Receiver', sender: '', state: 'none', own: true }, channels: mkChannels(fmt.value, n) }); save(); render(); } });
 }
 function addOutputDialog() {
   const name = h('input', { type: 'text', maxlength: NAME_MAX, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
@@ -537,7 +538,7 @@ function editDeviceDialog(kind, dev) {
     body: [field(t('name'), name), isIn && dev.flow ? h('div', { class: 'hint', text: `${t('sourceFlow')}: ${dev.flow}` }) : null, field(t('remark'), note),
       h('div', { class: 'fld' }, h('span', { text: t('chLabels') }), h('div', { class: 'chgrid' }, labels), h('span', { class: 'hint', text: isIn ? t('chFixedIn') : t('chFixed') })), err],
     onOk() { const nm = name.value.trim(); if (!nm) { err.textContent = t('needName'); return false; }
-      dev.name = nm; dev.note = note.value.trim(); labels.forEach((l, i) => { dev.channels[i].label = l.querySelector('input').value.trim(); }); save(); render(); } });
+      dev.name = nm; if (isIn && dev.nmos && dev.nmos.own) dev.nmos.sink = nm + ' / Receiver'; dev.note = note.value.trim(); labels.forEach((l, i) => { dev.channels[i].label = l.querySelector('input').value.trim(); }); save(); render(); } });
 }
 // A different channel count is a new output (new flow, new sender): copy the old one, change the count.
 function copyOutputDialog(srcOut) {
@@ -662,7 +663,7 @@ const renameable = (cls, text, max, onCommit, extra) => { const e = h('span', { 
 function srcLine(inp) {
   const n = inp.nmos; if (!n) return null;
   const txt = n.state === 'active' ? `${t('srcFrom')} ${n.sender}` : n.state === 'disabled' ? t('srcOff') : t('srcNone');
-  return h('div', { class: 'srcl', title: t('srcTip', n.sink, n.sender || '–') }, h('span', { class: 'sd', 'data-st': n.state }), h('span', { text: txt }));
+  return h('div', { class: 'srcl', title: t(n.own ? 'srcTipOwn' : 'srcTip', n.sink, n.sender || '–') }, h('span', { class: 'sd', 'data-st': n.state }), h('span', { text: txt }));
 }
 // Tags of an input channel, written upright (vertical) next to the channel name. A click opens the tag picker.
 function vertTags(key, ch) {
@@ -741,7 +742,7 @@ function render() {
     const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
       onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
     kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${chs.length}` },
-      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, NAME_MAX, (v) => { inp.name = v; })), status),
+      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, NAME_MAX, (v) => { inp.name = v; if (inp.nmos && inp.nmos.own) inp.nmos.sink = v + ' / Receiver'; })), status),
       h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' }), srcLine(inp),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')), chip)));
   });
@@ -751,7 +752,9 @@ function render() {
     const lamp = h('span', { class: 'lamp m', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
     const tg = tagsAt('in', c.inp.key, c.i).map((x) => x.name).join(', ');
     kids.push(h('div', { class: 'hdr cch' + (c.gs ? ' gstart' : '') + (off ? ' col-off' : ''), title: tg ? `${chName(c.inp, c.i)} · ${tg}` : chName(c.inp, c.i) },
-      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl vn mono', text: String(c.i + 1) }), h('div', { class: 'vbox' }, h('span', { class: 'vl vt', title: chName(c.inp, c.i) }, renameable('vltxt', chName(c.inp, c.i), NAME_MAX, (v) => { c.inp.channels[c.i].label = v; })), vertTags(c.inp.key, c.i))));
+      // Same order as an output row, turned by 90 degrees: meter, number, name, tags, listen.
+      lamp, h('span', { class: 'vl vn mono', text: String(c.i + 1) }), h('span', { class: 'vl vt', title: chName(c.inp, c.i) }, renameable('vltxt', chName(c.inp, c.i), NAME_MAX, (v) => { c.inp.channels[c.i].label = v; })),
+      vertTags(c.inp.key, c.i) || tagArea('in', c.inp.key, c.i, true), listenButton('in', c.inp.key, c.i, 'listenIn')));
   });
   let r = 0;
   vout.forEach(({ o, chs }) => {

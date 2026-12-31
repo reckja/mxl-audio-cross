@@ -73,7 +73,9 @@ Jeder Kanal hat einen kleinen Pegelmeter (ein dünner Balken, senkrecht im Kopf 
 
 ## Quelle eines Eingangs (NMOS)
 
-Kommt ein Eingang von einem NMOS-Receiver (zum Beispiel einem Gateway), zeigt sein Kopf, was wirklich auf diesen Receiver geschaltet ist: *Von <Sender>*, *Kein Sender verbunden* oder *Empfänger deaktiviert*. Der Tooltip nennt den Receiver (die Senke). Die Werte kommen aus IS-05 (aktive Verbindung des Receivers) und IS-04 (die `subscription` des Receivers). Eingänge, die native MXL-Flows sind, zeigen keine Zeile. Im Entwurf sind die Werte Demo-Daten.
+Kommt ein Eingang von einem NMOS-Receiver (zum Beispiel einem Gateway), zeigt sein Kopf, was wirklich auf diesen Receiver geschaltet ist: *Von <Sender>*, *Kein Sender verbunden* oder *Empfänger deaktiviert*. Der Tooltip nennt den Receiver (die Senke). Die Werte kommen aus IS-05 (aktive Verbindung des Receivers) und IS-04 (die `subscription` des Receivers). Eingänge, die native MXL-Flows sind, zeigen keine Zeile. **Ein neuer Eingang ohne Quell-Flow wird in der NMOS-Registry als Receiver dieser Funktion angemeldet.** Verbinde mit deinem NMOS-Controller (IS-05) einen Sender damit; im Kopf steht dann, welcher. Beim Umbenennen des Eingangs wird der Receiver umbenannt, beim Löschen verschwindet er aus der Registry. Im Entwurf wird noch nichts angemeldet, die Werte sind Demo-Daten.
+
+**Reihenfolge von Kanalkopf und Kanalzeile:** beide haben dieselbe Reihenfolge, Meter, Nummer, Name, Tags, Hör-Knopf; in einer Eingangsspalte von oben nach unten, in einer Ausgangszeile von links nach rechts.
 
 ## Szenen
 
