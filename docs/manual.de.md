@@ -15,7 +15,7 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 ## Begriffe
 
 - **Eingang («Von MXL»).** Alles, was aus MXL in die Funktion kommt: ein MXL-Audio-Flow (float32, 48 kHz), den die Funktion liest. Seine Kanalzahl bestimmt der Flow.
-- **Ausgang («Nach MXL»).** Alles, was die Funktion zurück nach MXL schickt: ein neuer MXL-Audio-Flow, den die Funktion schreibt und als NMOS-Sender anmeldet. Seine Kanalzahl ist fest. Eine andere Kanalzahl ist ein neuer Ausgang mit neuem Flow und neuem Sender.
+- **Ausgang («Nach MXL»).** Alles, was die Funktion zurück nach MXL schickt: ein neuer MXL-Audio-Flow, den die Funktion schreibt und als NMOS-Sender anmeldet. Jeder Ausgang ist ein NMOS-Sender. Die Kanalzahl kann jederzeit geändert werden und geht sofort an die NMOS-Registry. Belegungen und Tags entfernter Kanäle werden gelöscht. Eine andere Kanalzahl ist ein neuer Ausgang mit neuem Flow und neuem Sender.
 - **Kreuzpunkt.** Verbindet einen Eingangskanal mit einem Ausgangskanal. **Jeder Ausgangskanal hat höchstens eine Quelle.** Ein Eingangskanal kann beliebig viele Ausgangskanäle speisen. Ausgangskanäle ohne Quelle führen Stille.
 - **Kein Mischen.** Kanäle werden kopiert, nie addiert. Das hält die Last klein und das Ergebnis bitgenau.
 - **Fehlender Eingang.** Wird ein Eingangs-Flow nicht geliefert, führen die belegten Ausgangskanäle Stille und zeigen eine gestrichelte Lampe. Der Ausgang läuft weiter.
@@ -107,3 +107,9 @@ Der Entwurf der ganzen API steht in `docs/api.md`. **Die Demo hat keinen Server.
 - Das echte WebRTC-Abhören.
 - Die echte Signalerkennung.
 - Gemeinsame Szenen und Zustand auf dem Server.
+
+## Registry, CPU und Tag-Filter
+
+- Der Chip **NMOS-Registry** im Kopf zeigt, wann die letzte Änderung gesendet wurde (Hover: Protokoll). Anlegen, Umbenennen, Bemerkung, Kanalnamen, Kanalzahl und Löschen gehen sofort an die Registry.
+- Der Chip **CPU** zeigt die Auslastung der Funktion (Demo: simuliert).
+- In der Tag-Leiste können **mehrere Tags** gewählt werden; die Matrix zeigt die Vereinigung. **Alle** hebt die Auswahl auf.

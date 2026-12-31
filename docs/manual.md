@@ -14,8 +14,8 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 ## Concepts
 
-- **Input («From MXL»).** Everything that comes out of MXL into the function: an MXL audio flow (float32, 48 kHz) that the function reads. Its channel count is fixed by the flow.
-- **Output («To MXL»).** Everything the function sends back into MXL: a new MXL audio flow that the function writes and announces as an NMOS sender. Its channel count is fixed. A different count is a new output with a new flow and a new sender.
+- **Input («From MXL»).** Everything that comes out of MXL into the function: an MXL audio flow (float32, 48 kHz) that the function reads. Every input is an NMOS receiver of the function. You can change its channel count at any time (Edit); the change goes to the NMOS registry at once. Routes and tags of removed channels are cleared (the dialog tells you how many).
+- **Output («To MXL»).** Everything the function sends back into MXL: a new MXL audio flow that the function writes and announces as an NMOS sender. Every output is an NMOS sender. You can change its channel count at any time; the change goes to the NMOS registry at once. Routes and tags of removed channels are cleared. A different count is a new output with a new flow and a new sender.
 - **Crosspoint.** Connects one input channel to one output channel. **Every output channel has at most one source.** An input channel can feed any number of output channels. Output channels without a source carry silence.
 - **No mixing.** Channels are copied, never added. That keeps the load small and the result bit-exact.
 - **Missing input.** If an input flow is not delivered, the routed output channels carry silence and show a dashed lamp. The output keeps running.
@@ -107,3 +107,9 @@ The draft of the whole API is in `docs/api.md`. **The demo has no server.** In t
 - The real WebRTC listening.
 - Real signal detection.
 - Shared scenes and state on the server.
+
+## Registry, CPU and tag filter
+
+- The header chip **NMOS registry** shows when the last change was pushed (hover for the log). Add, rename, remark, channel labels, channel count and delete are pushed at once.
+- The **CPU** chip shows the load of the function (demo: simulated).
+- In the tag bar you can select **several tags**; the matrix shows the union. **All** clears the selection.

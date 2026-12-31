@@ -9,3 +9,5 @@
 - Copy an output as a new output (other channel count, routes optional).
 - Scenes have a stable key. The header shows the active scene and whether the UI or the API recalled it. Scene API draft in `docs/api.md`, demo recall with `mxlCross.recall(key)`.
 - `AGENTS.md` derived from aPlay.
+- Every input is an NMOS receiver, every output an NMOS sender; channel count editable afterwards and pushed to the registry (demo chip and log).
+- CPU load chip (demo: simulated); multi-select tag filter; used/total chips removed.

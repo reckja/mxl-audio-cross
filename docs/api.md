@@ -65,3 +65,7 @@ Open: which Sofie version, and whether a scene call needs a reply that Sofie can
 - Default port, and whether the API and the UI share one port as in aPlay (`TODO_`).
 - Should `recall` wait for the audio to follow, or return at once?
 - Authentication: one token for everything, as in aPlay, or a separate token for scene recall?
+
+## Channel count change (proposal)
+
+A change of the channel count updates the IS-04 receiver (input) or sender, flow and source (output) at once. The MXL channel count is fixed per flow, so the backend needs a new flow behind the scenes (platform contract V3). `TODO_`: how the old flow is retired, and whether a sender keeps its ID.
