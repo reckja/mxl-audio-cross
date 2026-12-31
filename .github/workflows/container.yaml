@@ -87,10 +87,11 @@ jobs:
             on { print }
           ' CHANGELOG.md > release-notes.md
           echo "${{ steps.build.outputs.digest }}" > image-digest.txt
-          gh release create "$GITHUB_REF_NAME" \
-            --title "$GITHUB_REF_NAME" \
-            --notes-file release-notes.md \
-            image-digest.txt \
-            deploy/k8s/deployment.yaml \
-            deploy/compose/compose.yaml \
-            deploy/monitoring/servicemonitor.yaml
+          assets="image-digest.txt deploy/k8s/deployment.yaml deploy/compose/compose.yaml deploy/monitoring/servicemonitor.yaml"
+          # A release made by hand in the web UI already exists: fill it in instead of failing.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md
+            gh release upload "$GITHUB_REF_NAME" $assets --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file release-notes.md $assets
+          fi
