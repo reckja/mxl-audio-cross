@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MXL Audio Cross</title>
+<meta name="claude:search" content="Demo of the MXL Audio Cross WebUI: an audio crosspoint grid that builds new audio senders from channels of several input flows. Inputs, outputs, tags, scenes, folding and a manual are included; data is mock and stored in the browser.">
 <link rel="icon" href="data:,">
 <style>
 /* Tokens: Modern direction of audio/ui, same values as aPlay docs/DESIGN.md. Hex values only in these blocks. */
@@ -703,7 +704,10 @@ $('#monStop').addEventListener('click', () => { listening = null; Listen.stop();
 $('#btnAddIn').addEventListener('click', addInputDialog);
 $('#btnAddOut').addEventListener('click', addOutputDialog);
 $('#btnSet').addEventListener('click', settingsDialog);
-$('#btnManual').addEventListener('click', () => { const w = window.open(`manual.html?lang=${lang}`, 'mxl-audio-cross-manual', 'popup=yes,width=980,height=820'); if (w) w.focus(); });
+// The manual opens in its own window. If the browser blocks the window, it opens in a dialog on the page.
+$('#btnManual').addEventListener('click', () => { let w = null; try { w = window.open(`manual.html?lang=${lang}`, 'mxl-audio-cross-manual', 'popup=yes,width=980,height=820'); } catch (e) { w = null; }
+  if (w) { w.focus(); return; }
+  dialog({ title: t('manual'), wide: true, okText: t('closeBtn'), body: [h('iframe', { src: `manual.html?lang=${lang}`, title: t('manual'), style: 'width:100%;height:68vh;border:0;border-radius:6px' })] }); });
 $('#sceneSel').addEventListener('change', updateSceneButtons);
 $('#sceneRecall').addEventListener('click', () => recallScene($('#sceneSel').value, 'ui'));
 armed($('#sceneDel'), t('del'), () => { const k = $('#sceneSel').value; if (k) { delete S.scenes[k]; if (S.activeScene && S.activeScene.key === k) S.activeScene = null; save(); refreshScenes(); } });
