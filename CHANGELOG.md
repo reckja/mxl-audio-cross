@@ -40,3 +40,5 @@ First release: **demo UI only**. There is no backend yet: meters, CPU load, list
 - CI job `mxl-integration` is switched off until the MXL FFI exists (`build-mxl.sh` failed on a missing stduuid dependency; `TODO_`).
 - `GET /api/v1/nmos` (registered, registry, connections); every 5 s the connected sender of each receiver is read from the registry Query API and shown in the input header.
 - WebUI: folded inputs show the name vertically in the header (with status lamp); the empty header row shrinks when all inputs are folded.
+- Engine metrics on `/metrics` (blocks, late blocks, resyncs, input misses, write errors, realtime, tai_ok); level meters over `WS /api/v1/meters` (about 20 per second); the WebUI shows the real levels in backend mode.
+- Dockerfile builds libmxl inside the image on Ubuntu 24.04 (same base as the runtime, so the C++ libraries match).

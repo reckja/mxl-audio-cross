@@ -29,6 +29,8 @@ pub struct App {
     pub nmos_registered: AtomicBool,
     /// Last NMOS status for `GET /api/v1/nmos` (filled by the NMOS task in main).
     pub nmos_status: RwLock<serde_json::Value>,
+    /// The MXL engine (real or mock); set by main. Used for engine metrics and level meters.
+    pub engine: RwLock<Option<Arc<dyn crate::mxl::MxlIo>>>,
 }
 
 pub type Shared = Arc<App>;
@@ -48,6 +50,7 @@ impl App {
             rejected: AtomicU64::new(0),
             nmos_registered: AtomicBool::new(false),
             nmos_status: RwLock::new(serde_json::json!({"registered": false})),
+            engine: RwLock::new(None),
         })
     }
 
@@ -186,6 +189,50 @@ async fn nmos_status(AxState(app): AxState<Shared>) -> Json<serde_json::Value> {
     Json(app.nmos_status.read().unwrap().clone())
 }
 
+/// Level meters, about 20 times per second: `{"in": {"<input key>": [0..1, ...]}, "out": {...}}`.
+async fn meters_ws(AxState(app): AxState<Shared>, up: WebSocketUpgrade) -> Response {
+    up.on_upgrade(move |mut sock| async move {
+        let mut tick = tokio::time::interval(std::time::Duration::from_millis(50));
+        loop {
+            tick.tick().await;
+            let msg = meters_json(&app);
+            if sock.send(Message::Text(msg.into())).await.is_err() {
+                return;
+            }
+        }
+    })
+}
+
+fn meters_json(app: &App) -> String {
+    let snap = app
+        .engine
+        .read()
+        .unwrap()
+        .as_ref()
+        .and_then(|e| e.meters())
+        .map(|m| m.snapshot());
+    let s = app.state.read().unwrap();
+    let (mut ins, mut outs) = (serde_json::Map::new(), serde_json::Map::new());
+    if let Some(snap) = snap {
+        let (mut i0, mut o0) = (0, 0);
+        for i in &s.inputs {
+            let n = i.channels.len();
+            if let Some(v) = snap.inputs.get(i0..i0 + n) {
+                ins.insert(i.key.clone(), serde_json::json!(v));
+            }
+            i0 += n;
+        }
+        for o in &s.outputs {
+            let n = o.channels.len();
+            if let Some(v) = snap.outputs.get(o0..o0 + n) {
+                outs.insert(o.key.clone(), serde_json::json!(v));
+            }
+            o0 += n;
+        }
+    }
+    serde_json::json!({"in": ins, "out": outs}).to_string()
+}
+
 async fn livez() -> &'static str {
     "ok"
 }
@@ -219,6 +266,20 @@ async fn metrics(AxState(app): AxState<Shared>) -> impl IntoResponse {
          # TYPE mxl_audio_cross_ready gauge\nmxl_audio_cross_ready {}\n",
         s.inputs.len(), s.outputs.len(), app.applies.load(Ordering::Relaxed), app.rejected.load(Ordering::Relaxed),
         app.nmos_registered.load(Ordering::Relaxed) as u8, app.ready.load(Ordering::Relaxed) as u8);
+    let mut body = body;
+    if let Some(st) = app.engine.read().unwrap().as_ref().and_then(|e| e.stats()) {
+        use std::sync::atomic::Ordering::Relaxed;
+        body.push_str(&format!(
+            "# TYPE mxl_audio_cross_blocks_total counter\nmxl_audio_cross_blocks_total {}\n\
+             # TYPE mxl_audio_cross_late_blocks_total counter\nmxl_audio_cross_late_blocks_total {}\n\
+             # TYPE mxl_audio_cross_resyncs_total counter\nmxl_audio_cross_resyncs_total {}\n\
+             # TYPE mxl_audio_cross_input_misses_total counter\nmxl_audio_cross_input_misses_total {}\n\
+             # TYPE mxl_audio_cross_write_errors_total counter\nmxl_audio_cross_write_errors_total {}\n\
+             # TYPE mxl_audio_cross_realtime gauge\nmxl_audio_cross_realtime {}\n\
+             # TYPE mxl_audio_cross_tai_ok gauge\nmxl_audio_cross_tai_ok {}\n",
+            st.blocks.load(Relaxed), st.late.load(Relaxed), st.resyncs.load(Relaxed), st.input_misses.load(Relaxed),
+            st.write_errors.load(Relaxed), st.realtime.load(Relaxed), st.tai_ok.load(Relaxed) as u8));
+    }
     ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], body)
 }
 
@@ -265,6 +326,7 @@ pub fn router(app: Shared) -> Router {
         .route("/api/v1/scenes/{key}/recall", post(recall))
         .route("/api/v1/nmos", get(nmos_status))
         .route("/api/v1/ws", get(ws))
+        .route("/api/v1/meters", get(meters_ws))
         .route("/livez", get(livez))
         .route("/readyz", get(readyz))
         .route("/metrics", get(metrics))
@@ -433,6 +495,12 @@ mod tests {
         let (st, body) = call(&app, Request::get("/").body(Body::empty()).unwrap()).await;
         assert_eq!(st, StatusCode::OK);
         assert!(body.contains("MXL Audio Cross"));
+    }
+
+    #[test]
+    fn meters_json_is_empty_without_engine() {
+        let app = App::new(demo(), None, None);
+        assert_eq!(meters_json(&app), r#"{"in":{},"out":{}}"#);
     }
 
     #[tokio::test]

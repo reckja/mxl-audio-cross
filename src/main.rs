@@ -86,6 +86,7 @@ async fn run(cfg: Config) -> Result<i32> {
         tracing::warn!("MXL_ENABLED is not true: no audio moves (mock)");
         (Arc::new(mxl::MockMxl::default()), None)
     };
+    *app.engine.write().unwrap() = Some(mxl.clone());
     if let Err(e) = apply_mxl(&mxl, &state).await {
         tracing::error!("MXL apply failed: {e:#}");
     }

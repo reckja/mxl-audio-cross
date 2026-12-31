@@ -3,33 +3,35 @@
 #   docker buildx build -f docker/Dockerfile \
 #     --build-arg VERSION=0.1.0 --build-arg REVISION=$(git rev-parse HEAD) \
 #     --build-arg MXL_REVISION=218ddaa0a08c12ffe75fc475ae65aa3d9eef16d7 \
-#     --build-context mxl=/opt/mxl -t mxl-audio-cross:dev .
+#     -t mxl-audio-cross:dev .
 #
-# libmxl is built separately (scripts/build-mxl.sh). Pass its install tree
-# (with lib/) as the named build context "mxl". Without it the default stage
-# below is empty, which is enough for the CI smoke test (--version).
+# libmxl is built inside the image on the same base as the runtime (Ubuntu 24.04), so the C++ runtime libraries match.
+FROM ubuntu:24.04 AS mxl
+ARG MXL_REVISION=218ddaa0a08c12ffe75fc475ae65aa3d9eef16d7
+ENV MXL_REVISION=${MXL_REVISION}
+COPY scripts /scripts
+RUN /scripts/build-mxl.sh /opt/mxl
 
-# Default for the "mxl" context: an empty tree. Override with --build-context.
-FROM scratch AS mxl
-
-FROM rust:1-bookworm AS build
+FROM ubuntu:24.04 AS build
 WORKDIR /src
 # bindgen (official MXL Rust bindings) needs libclang; cargo fetches the bindings from GitHub.
-RUN apt-get update && apt-get install -y --no-install-recommends libclang-dev git \
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl git ca-certificates pkg-config libclang-dev \
     && rm -rf /var/lib/apt/lists/*
+RUN curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+ENV PATH=/root/.cargo/bin:$PATH
 # Cache dependencies first.
 COPY Cargo.toml Cargo.lock ./
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && echo '' > src/lib.rs \
     && cargo build --release --locked ; rm -rf src
 COPY src ./src
-# The binary may embed the WebUI and the manual (TODO_: confirm in src/api.rs).
+# The binary embeds the WebUI and the manual.
 COPY web ./web
 COPY docs ./docs
 # Make cargo see the new sources.
 RUN touch src/main.rs src/lib.rs && cargo build --release --locked \
     && strip target/release/mxl-audio-cross
 
-FROM debian:bookworm-slim AS runtime
+FROM ubuntu:24.04 AS runtime
 ARG VERSION=0.0.0
 ARG REVISION=unknown
 ARG MXL_REVISION=unknown
@@ -45,7 +47,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /config /opt/mxl/lib \
     && chown 1000:1000 /config
-COPY --from=mxl / /opt/mxl/
+COPY --from=mxl /opt/mxl/lib/ /opt/mxl/lib/
 COPY --from=build /src/target/release/mxl-audio-cross /usr/local/bin/mxl-audio-cross
 ENV LD_LIBRARY_PATH=/opt/mxl/lib \
     STATE_DIR=/config \

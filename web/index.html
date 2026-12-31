@@ -895,13 +895,23 @@ const lvNow = new Map(), lvBase = new Map();
 function fakeLevel(k) { if (!lvBase.has(k)) { let hsh = 0; for (const ch of k) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; lvBase.set(k, 0.5 + (hsh % 25) / 100); }
   return Math.max(0.08, Math.min(1, lvBase.get(k) + (Math.random() - 0.5) * 0.34)); }
 function setMeter(l, sig, lv) { l.dataset.sig = sig; const on = sig === '1' || sig === '2'; l.style.setProperty('--lv', on ? lv.toFixed(2) : '0'); l.dataset.hot = on && lv > 0.86 ? '1' : '0'; }
+// Real levels from the backend (WebSocket api/v1/meters, about 20 per second).
+var LIVE = { in: {}, out: {} };
+function meterListen() {
+  if (!BACKEND || !window.WebSocket) return;
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'api/v1/meters');
+  ws.onmessage = (ev) => { try { LIVE = JSON.parse(ev.data); } catch (e) { /* ignore */ } };
+  ws.onclose = () => { LIVE = { in: {}, out: {} }; setTimeout(meterListen, 2000); };
+}
 function tickSignals() {
   const now = performance.now(); sigNow.clear(); lvNow.clear();
   S.inputs.forEach((inp) => inp.channels.forEach((_, i) => { const k = `${inp.key}/${i}`; let s = 0, lv = 0;
-    if (inp.status === 'online' && !isDead(k)) { s = 1; lv = fakeLevel(k); if (Math.random() < 0.004) clipAt.set(k, now); if (now - (clipAt.get(k) || -1e9) < 1200) { s = 2; lv = 1; } }
+    if (BACKEND) { lv = ((LIVE.in[inp.key] || [])[i]) || 0; s = lv >= 0.99 ? 2 : lv > 0.02 ? 1 : 0; }
+    else if (inp.status === 'online' && !isDead(k)) { s = 1; lv = fakeLevel(k); if (Math.random() < 0.004) clipAt.set(k, now); if (now - (clipAt.get(k) || -1e9) < 1200) { s = 2; lv = 1; } }
     sigNow.set(k, s); lvNow.set(k, lv); const l = inLamps.get(k); if (l) setMeter(l, inp.status === 'missing' ? '0' : String(s), lv); }));
   S.outputs.forEach((o) => o.channels.forEach((c, j) => { const l = outLamps.get(`${o.key}/${j}`); if (!l) return; let s = '0', lv = 0;
-    if (c.src) { const inp = findIn(c.src.in); s = !inp || inp.status === 'missing' ? 'mute' : String(sigNow.get(`${c.src.in}/${c.src.ch}`) || 0); lv = lvNow.get(`${c.src.in}/${c.src.ch}`) || 0; } setMeter(l, s, lv); }));
+    if (BACKEND) { lv = ((LIVE.out[o.key] || [])[j]) || 0; s = !c.src ? '0' : (findIn(c.src.in) || {}).status === 'missing' ? 'mute' : lv >= 0.99 ? '2' : lv > 0.02 ? '1' : '0'; }
+    else if (c.src) { const inp = findIn(c.src.in); s = !inp || inp.status === 'missing' ? 'mute' : String(sigNow.get(`${c.src.in}/${c.src.ch}`) || 0); lv = lvNow.get(`${c.src.in}/${c.src.ch}`) || 0; } setMeter(l, s, lv); }));
 }
 // CPU load of the function container. Demo: simulated, rises with the number of routed channels.
 // TODO_: read the real load of the container (cgroup CPU) from the backend.
@@ -952,9 +962,9 @@ window.addEventListener('storage', (e) => { if (e.key === THEME_KEY) applyTheme(
 buildSegs();
 applyTheme(store.get(THEME_KEY) || 'auto');
 applyLang(store.get(LANG_KEY) || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en'));
-// TODO_: meters, CPU and the registry status stay simulated until the backend sends real values; hide the fake ones.
+// Meters are real in backend mode. TODO_: CPU and the registry chip stay simulated, so they are hidden there.
 if (BACKEND) { $('#cpu').hidden = true; $('#nmosSync').hidden = true; }
-backendListen();
+backendListen(); meterListen();
 })();
 </script>
 </body>
