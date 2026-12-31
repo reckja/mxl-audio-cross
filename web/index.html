@@ -96,8 +96,10 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 #grid { display: grid; width: max-content; min-width: 100%; user-select: none; }
 #grid > * { min-width: 0; }
 .hdr { position: sticky; top: 0; z-index: 4; background: var(--panel); }
-.corner { grid-row: span 2; z-index: 6; left: 0; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2);
+.corner { background-image: linear-gradient(to top right, transparent calc(50% - .5px), var(--line2) calc(50% - .5px), var(--line2) calc(50% + .5px), transparent calc(50% + .5px)); grid-row: span 2; z-index: 6; left: 0; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2);
   padding: 8px 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: calc(var(--h1) + var(--h2)); }
+.cfrom { position: absolute; top: 10px; right: 10px; text-align: right; }
+.cto { max-width: 176px; display: flex; flex-direction: column; gap: 2px; }
 .cgrp { height: var(--h1); padding: 6px 8px; border-left: 1px solid var(--line2); border-bottom: 1px solid var(--line);
   display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
 .cgrp .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -280,7 +282,7 @@ const I18N = {
   en: {
     title: 'MXL Audio Cross', demo: 'Demo: mock data, no backend', addIn: '+ From MXL', addOut: '+ To MXL', scenes: 'Scenes',
     sceneNone: '— none —', recall: 'Recall', save: 'Save…', del: 'Delete', delArmed: 'Press again', settings: 'Settings', manual: 'Manual',
-    light: 'Light', dark: 'Dark', auto: 'Auto', corner: 'From MXL →  To MXL ↓', status_online: 'online', status_missing: 'missing',
+    light: 'Light', dark: 'Dark', auto: 'Auto', cornerFrom: 'From MXL →', cornerTo: 'To MXL ↓', status_online: 'online', status_missing: 'missing',
     statusTip: 'Demo: click to switch between online and missing', stat: '{0} inputs from MXL · {1} outputs to MXL · {2} of {3} output channels routed',
     cancel: 'Cancel', ok: 'OK', create: 'Create', apply: 'Apply', name: 'Name', remark: 'Remark', remarkPh: 'Optional note',
     namePh: 'Short name', format: 'Format', channels: 'Channels', sourceFlow: 'Source flow', noFlow: '— none yet —',
@@ -305,7 +307,7 @@ const I18N = {
   de: {
     title: 'MXL Audio Cross', demo: 'Demo: Testdaten, kein Backend', addIn: '+ Von MXL', addOut: '+ Nach MXL', scenes: 'Szenen',
     sceneNone: '— keine —', recall: 'Abrufen', save: 'Speichern…', del: 'Löschen', delArmed: 'Nochmals drücken', settings: 'Einstellungen', manual: 'Handbuch',
-    light: 'Hell', dark: 'Dunkel', auto: 'Auto', corner: 'Von MXL →  Nach MXL ↓', status_online: 'online', status_missing: 'fehlt',
+    light: 'Hell', dark: 'Dunkel', auto: 'Auto', cornerFrom: 'Von MXL →', cornerTo: 'Nach MXL ↓', status_online: 'online', status_missing: 'fehlt',
     statusTip: 'Demo: Klick wechselt zwischen online und fehlt', stat: '{0} Eingänge von MXL · {1} Ausgänge nach MXL · {2} von {3} Ausgangskanälen belegt',
     cancel: 'Abbrechen', ok: 'OK', create: 'Anlegen', apply: 'Übernehmen', name: 'Name', remark: 'Bemerkung', remarkPh: 'Optionale Notiz',
     namePh: 'Kurzer Name', format: 'Format', channels: 'Kanäle', sourceFlow: 'Quell-Flow', noFlow: '— noch keiner —',
@@ -698,7 +700,7 @@ function render() {
   if (!S.inputs.length || !S.outputs.length) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('emptyMsg') })); NAV.rows = 0; NAV.active = []; updateStat(); return; }
   grid.style.display = 'grid'; grid.style.gridTemplateColumns = `var(--infow) ${cols.map((c) => c.w + 'px').join(' ')}`; grid.style.gridTemplateRows = 'var(--h1) var(--h2)';
   const kids = [];
-  kids.push(h('div', { class: 'hdr corner' }, h('span', { class: 'label', text: t('corner') }), h('span', { class: 'hint', text: t('noteSilence') })));
+  kids.push(h('div', { class: 'hdr corner' }, h('span', { class: 'label cfrom', text: t('cornerFrom') }), h('div', { class: 'cto' }, h('span', { class: 'label', text: t('cornerTo') }), h('span', { class: 'hint', text: t('noteSilence') }))));
   vin.forEach(({ inp, chs }) => {
     const off = inp.status === 'missing';
     const used = inp.channels.filter((_, i) => S.outputs.some((o) => feeds(o, inp.key, i))).length;
