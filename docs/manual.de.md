@@ -25,7 +25,7 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 | Bedienelement | Was es tut |
 | --- | --- |
 | **+ Von MXL / + Nach MXL** | Eingang (von MXL) oder Ausgang (nach MXL) hinzufügen |
-| **Tags** | Öffnet die Tag-Verwaltung für alle Ein- und Ausgänge |
+| **Tags bearbeiten…** | Öffnet die Tag-Verwaltung für alle Ein- und Ausgänge |
 | **Alle zuklappen / Alle aufklappen** | Klappt jeden Ein- und Ausgang zu oder auf |
 | **Szenen** | Szene wählen und **Abrufen**. **Speichern…** legt das aktuelle Routing ab, **Löschen** entfernt die gewählte Szene (zweimal drücken). Ein Chip nennt die aktive Szene, ob UI oder API sie abgerufen hat und ob sich das Routing seither geändert hat |
 | **API** | Zeigt die Adresse, die die gewählte Szene per HTTP abruft (für Sofie und andere Leitsysteme) |
@@ -54,7 +54,8 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 ## Bemerkungen und Tags
 
 - Jeder Ein- und Ausgang hat eine **Bemerkung**. Sie steht unter dem Namen und als Tooltip.
-- Ein **Tag** markiert eine Gruppe von Kanälen, zum Beispiel *Kommentar* oder *Hall*. **Tags sind global: ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.** Öffne die **Tags**-Taste in der Kopfzeile oder die Tag-Taste eines Ein- oder Ausgangs (dieses Gerät ist dann aufgeklappt). Gib dem Tag einen Namen und eine Bemerkung und wähle seine Kanäle je Ein- oder Ausgang. **Alle** und **Keine** setzen einen ganzen Ein- oder Ausgang auf einmal.
+- Ein **Tag** markiert eine Gruppe von Kanälen, zum Beispiel *Kommentar* oder *Hall*. **Tags sind global: ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.** **Tag auf einen Kanal setzen:** Klicke in den Tag-Bereich eines Kanals (rechts vom Namen in einer Ausgangszeile, oder das kleine Tag-Symbol im Kopf einer Eingangsspalte). Es öffnet sich eine Liste aller Tags, hake die Tags an, die der Kanal haben soll. **Tags bearbeiten** (Name, Bemerkung, löschen, Kanallisten) geht nur im Tag-Manager, **Tags bearbeiten…** in der Kopfzeile oder in dieser Liste.
+- **Tag-Leiste** (unter der Kopfzeile): listet alle Tags mit ihrer Kanalzahl. Ein Klick auf einen Tag **filtert**: Die Matrix zeigt dann nur die Kanäle dieses Tags, auf jeder Seite (Eingänge, Ausgänge), auf der der Tag Kanäle hat. Das Zuklappen wird während des Filters ignoriert. **Alle** oder ein zweiter Klick auf den Tag beendet den Filter. Die Bemerkung des Tags steht neben der Leiste.
 - Tags erscheinen als Chips in den Kanalzeilen der Ausgänge und im Gruppenkopf eines Eingangs mit den Kanalnummern dort. Die Bemerkung eines Tags ist sein Tooltip, der Tooltip zeigt auch, wie viele Kanäle der Tag insgesamt enthält.
 
 ## Abhören

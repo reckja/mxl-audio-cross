@@ -42,7 +42,7 @@
   --sel: color-mix(in srgb, var(--edit) 15%, transparent);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --infow: 252px; --h1: 112px; --h2: 116px;
+  --infow: 252px; --h1: 112px; --h2: 140px;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -145,6 +145,24 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .cell.off[aria-pressed="true"]::after { background: transparent; border: 2px dashed var(--standby); }
 .cell:focus-visible { outline-offset: -2px; z-index: 2; }
 
+/* Tag bar, tag picker */
+#tagbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#tagbar .tbtn { min-height: 26px; }
+#tagbar .tbtn .chip { min-height: 14px; padding: 0 5px; }
+#tagbar .hint { color: var(--dim); font-size: 11px; }
+.tagarea { display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 150px; min-width: 30px; min-height: 22px; padding: 0 4px; overflow: hidden;
+  border: 1px dashed transparent; border-radius: var(--radius); background: transparent; color: var(--faint); cursor: pointer; }
+.tagarea svg { width: 14px; height: 14px; flex: none; }
+.tagarea:hover, .tagarea:focus-visible { border-color: var(--line2); color: var(--text); background: var(--raised); }
+.tagarea.small { min-width: 22px; max-width: 22px; padding: 0; justify-content: center; }
+.tagarea.small.has { color: var(--edit); }
+.rch:not(:hover) .tagarea:not(.has) svg { opacity: .35; }
+.pop { position: fixed; z-index: 50; width: 260px; max-height: 60vh; overflow: auto; background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: var(--card-radius); box-shadow: 0 6px 24px color-mix(in srgb, var(--bg) 60%, transparent); }
+.pop-h { padding: 8px 10px; border-bottom: 1px solid var(--line); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop-row { display: flex; align-items: center; gap: 8px; padding: 0 10px; min-height: 34px; cursor: pointer; }
+.pop-row:hover { background: var(--raised); }
+.pop-row .hint { margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+.pop-f { padding: 6px 10px; border-top: 1px solid var(--line); display: flex; }
 /* Missing input column, tag manager, copy */
 .col-off { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 7px); }
 .cgrp .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; align-items: center; }
@@ -242,6 +260,7 @@ dialog form { display: flex; flex-direction: column; max-height: 90vh; }
   <span class="seg" id="segTheme" role="group"></span>
   <span class="seg" id="segLang" role="group"></span>
 </header>
+<div id="tagbar" role="group"></div>
 <div id="scroll"><div id="grid"></div></div>
 <div id="monitor"><button class="lbtn" id="monStop" aria-label="Stop"></button><span id="monTxt"></span><span class="hint" id="monHint"></span></div>
 <style id="hl"></style>
@@ -270,7 +289,7 @@ const I18N = {
     resetDemo: 'Reset demo data', language: 'Language', closeBtn: 'Close', routeAria: 'Input {0} channel {1} to output {2} channel {3}',
     emptyMsg: 'No inputs or outputs yet. Add an input (a source flow) and an output (a new sender), then click a crosspoint.',
     noteSilence: 'Unrouted output channels carry silence.', outTools: 'Output tools', chNo: 'Channel {0}',
-    foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'From MXL', kOut: 'To MXL', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
+    tagAll: 'All', tagPick: 'Set tags of channel {0}', pickEdit: 'Edit tags…', pickNone: 'No tags yet.', filterEmpty: 'This tag filter leaves nothing to show.', foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'From MXL', kOut: 'To MXL', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
     copyOut: 'Copy as new output…', copyOutTitle: 'Copy «{0}» as new output', copySuffix: ' copy', copyRoutes: 'Copy the routes',
     sceneActive: 'Scene', sceneModified: 'changed', via_ui: 'by UI', via_api: 'by API', sceneKeyHint: 'The scene gets a stable key. The API addresses the scene by this key, not by its name.',
     apiTitle: 'Scene API', apiHint: 'A control system such as Sofie recalls a scene with one HTTP call. Replace host and port. The address uses the key of the scene.', apiRecall: 'Recall a scene',
@@ -295,7 +314,7 @@ const I18N = {
     resetDemo: 'Demo-Daten zurücksetzen', language: 'Sprache', closeBtn: 'Schliessen', routeAria: 'Eingang {0} Kanal {1} auf Ausgang {2} Kanal {3}',
     emptyMsg: 'Noch keine Ein- oder Ausgänge. Füge einen Eingang (Quell-Flow) und einen Ausgang (neuer Sender) hinzu und klicke dann einen Kreuzpunkt.',
     noteSilence: 'Nicht belegte Ausgangskanäle führen Stille.', outTools: 'Ausgangs-Werkzeuge', chNo: 'Kanal {0}',
-    foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Von MXL', kOut: 'Nach MXL', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
+    tagAll: 'Alle', tagPick: 'Tags für Kanal {0} setzen', pickEdit: 'Tags bearbeiten…', pickNone: 'Noch keine Tags.', filterEmpty: 'Dieser Tag-Filter lässt nichts übrig.', foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Von MXL', kOut: 'Nach MXL', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
     copyOut: 'Als neuen Ausgang kopieren…', copyOutTitle: '«{0}» als neuen Ausgang kopieren', copySuffix: ' Kopie', copyRoutes: 'Belegungen mitkopieren',
     sceneActive: 'Szene', sceneModified: 'geändert', via_ui: 'über UI', via_api: 'über API', sceneKeyHint: 'Die Szene bekommt einen stabilen Schlüssel. Die API spricht die Szene über diesen Schlüssel an, nicht über den Namen.',
     apiTitle: 'Szenen-API', apiHint: 'Ein Leitsystem wie Sofie ruft eine Szene mit einem HTTP-Aufruf ab. Host und Port ersetzen. Die Adresse enthält den Schlüssel der Szene.', apiRecall: 'Szene abrufen',
@@ -414,7 +433,7 @@ function applyLang(l) {
   document.querySelectorAll('[data-i]').forEach((e) => { e.textContent = t(e.dataset.i); });
   $('#sceneRecall').textContent = t('recall'); $('#sceneSave').textContent = t('save'); $('#sceneDel').textContent = t('del');
   $('#btnSet').replaceChildren(icon('sliders'), t('settings')); $('#btnManual').replaceChildren(icon('book'), t('manual'));
-  $('#btnTags').replaceChildren(icon('tag'), t('tags')); $('#btnFoldAll').textContent = t('foldAll'); $('#btnUnfoldAll').textContent = t('unfoldAll');
+  $('#btnTags').replaceChildren(icon('tag'), t('pickEdit')); $('#btnFoldAll').textContent = t('foldAll'); $('#btnUnfoldAll').textContent = t('unfoldAll');
   [...$('#segTheme').children].forEach((b) => { b.textContent = t(b.dataset.v); });
   $('#monStop').title = t('monStop'); $('#monStop').setAttribute('aria-label', t('monStop')); $('#monHint').textContent = t('monHint');
   $('#conn').title = t('demo'); refreshScenes(); render(); updateMonitor();
@@ -591,6 +610,48 @@ const feeds = (o, inKey, ch) => o.channels.some((c) => c.src && c.src.in === inK
 const foldBtn = (obj, cls) => h('button', { class: 'btn sq fold ' + (cls || ''), type: 'button', title: t('fold'), 'aria-label': t('fold'), 'aria-expanded': String(!obj.collapsed),
   onclick: () => { obj.collapsed = !obj.collapsed; save(); render(); } }, icon('chevron'));
 
+let tagFilter = null;
+function tagArea(k, key, ch, small) {
+  const tg = tagsAt(k, key, ch);
+  const b = h('button', { class: 'tagarea' + (small ? ' small' : '') + (tg.length ? ' has' : ''), type: 'button', 'aria-haspopup': 'dialog',
+    title: tg.length ? tg.map((x) => (x.note ? `${x.name}: ${x.note}` : x.name)).join('\n') : t('tagPick', ch + 1), 'aria-label': t('tagPick', ch + 1),
+    onclick: (e) => { e.stopPropagation(); openTagPicker(b, k, key, ch); } }, small || !tg.length ? icon('tag') : tg.map((g) => tagChip(g)));
+  return b;
+}
+let picker = null;
+function closePicker() {
+  if (!picker) return; const p = picker; picker = null; p.el.remove();
+  document.removeEventListener('pointerdown', p.onDown, true); document.removeEventListener('keydown', p.onKey, true); $('#scroll').removeEventListener('scroll', p.onClose);
+  if (p.dirty) render();
+}
+function openTagPicker(anchor, k, key, ch) {
+  if (picker && picker.anchor === anchor) { closePicker(); return; } closePicker();
+  const dev = (k === 'in' ? findIn : findOut)(key); if (!dev) return;
+  const p = { anchor, dirty: false }; const same = (m) => m.k === k && m.key === key && m.ch === ch;
+  const rows = S.tags.map((g) => { const cb = h('input', { type: 'checkbox' }); cb.checked = g.members.some(same);
+    cb.addEventListener('change', () => { g.members = g.members.filter((m) => !same(m)); if (cb.checked) g.members.push({ k, key, ch }); save(); p.dirty = true; });
+    return h('label', { class: 'pop-row', title: g.note || '' }, cb, h('span', { text: g.name }), g.note ? h('span', { class: 'hint', text: g.note }) : null); });
+  p.el = h('div', { class: 'pop', role: 'dialog', 'aria-label': t('tagPick', ch + 1) }, h('div', { class: 'pop-h', text: `${dev.name} · ${chName(dev, ch)}` }),
+    rows.length ? h('div', {}, rows) : h('div', { class: 'hint', style: 'padding:10px', text: t('pickNone') }),
+    h('div', { class: 'pop-f' }, h('button', { class: 'btn', type: 'button', text: t('pickEdit'), onclick: () => { closePicker(); tagsDialog(null); } })));
+  document.body.append(p.el);
+  const r = anchor.getBoundingClientRect(), w = p.el.offsetWidth, hh = p.el.offsetHeight;
+  p.el.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  p.el.style.top = (r.bottom + 4 + hh > innerHeight ? Math.max(8, r.top - hh - 4) : r.bottom + 4) + 'px';
+  p.onDown = (e) => { if (!p.el.contains(e.target) && !anchor.contains(e.target)) closePicker(); };
+  p.onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); closePicker(); } };
+  p.onClose = () => closePicker();
+  document.addEventListener('pointerdown', p.onDown, true); document.addEventListener('keydown', p.onKey, true); $('#scroll').addEventListener('scroll', p.onClose, { once: true });
+  picker = p; const first = p.el.querySelector('input'); if (first) first.focus();
+}
+function renderTagBar(flt) {
+  const bar = $('#tagbar');
+  bar.replaceChildren(h('span', { class: 'label', text: t('tags') }),
+    h('button', { class: 'btn tbtn', type: 'button', 'aria-pressed': String(!flt), text: t('tagAll'), onclick: () => { tagFilter = null; render(); } }),
+    ...S.tags.map((g) => h('button', { class: 'btn tbtn', type: 'button', 'aria-pressed': String(!!flt && flt.id === g.id), title: g.note || '',
+      onclick: () => { tagFilter = tagFilter === g.id ? null : g.id; render(); } }, h('span', { text: g.name }), h('span', { class: 'chip mono', text: String(g.members.length) }))),
+    ...(S.tags.length ? [] : [h('span', { class: 'hint', text: t('pickNone') })]), ...(flt && flt.note ? [h('span', { class: 'hint', text: flt.note })] : []));
+}
 function render() {
   const sc = $('#scroll'); const sl = sc.scrollLeft, st = sc.scrollTop; const grid = $('#grid');
   inLamps.clear(); outLamps.clear(); listenBtns.length = 0;
@@ -598,28 +659,33 @@ function render() {
   // Layout: the inputs (from MXL) are the columns on top, the outputs (to MXL) are the rows below.
   // A folded input is one narrow column; an unfolded one has a column per channel.
   const cols = [];
-  S.inputs.forEach((inp) => {
-    if (inp.collapsed) { cols.push({ inp, i: -1, w: Math.max(cw, 64), gs: true, folded: true }); return; }
-    const n = inp.channels.length; const w = Math.max(cw, Math.ceil(MIN_GROUP / n)); inp.channels.forEach((c, i) => cols.push({ inp, i, w, gs: i === 0 }));
+  // A tag filter shows only the channels of that tag, on each side where the tag has members. Folding is ignored while it is on.
+  const flt = S.tags.find((g) => g.id === tagFilter) || null; if (!flt) tagFilter = null; renderTagBar(flt);
+  const side = (k, dev) => dev.channels.map((_, i) => i).filter((i) => !flt || !flt.members.some((m) => m.k === k) || flt.members.some((m) => m.k === k && m.key === dev.key && m.ch === i));
+  const vin = S.inputs.map((inp) => ({ inp, chs: side('in', inp) })).filter((x) => x.chs.length);
+  const vout = S.outputs.map((o) => ({ o, chs: side('out', o) })).filter((x) => x.chs.length);
+  vin.forEach(({ inp, chs }) => {
+    if (inp.collapsed && !flt) { cols.push({ inp, i: -1, w: Math.max(cw, 64), gs: true, folded: true }); return; }
+    const n = chs.length; const w = Math.max(cw, Math.ceil(MIN_GROUP / n)); chs.forEach((i, idx) => cols.push({ inp, i, w, gs: idx === 0 }));
   });
+  if (flt && S.inputs.length && S.outputs.length && (!vin.length || !vout.length)) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('filterEmpty') })); NAV.rows = 0; NAV.active = []; updateStat(); return; }
   if (!S.inputs.length || !S.outputs.length) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('emptyMsg') })); NAV.rows = 0; NAV.active = []; updateStat(); return; }
   grid.style.display = 'grid'; grid.style.gridTemplateColumns = `var(--infow) ${cols.map((c) => c.w + 'px').join(' ')}`; grid.style.gridTemplateRows = 'var(--h1) var(--h2)';
   const kids = [];
   kids.push(h('div', { class: 'hdr corner' }, h('span', { class: 'label', text: t('corner') }), h('span', { class: 'hint', text: t('noteSilence') })));
-  S.inputs.forEach((inp) => {
+  vin.forEach(({ inp, chs }) => {
     const off = inp.status === 'missing';
     const used = inp.channels.filter((_, i) => S.outputs.some((o) => feeds(o, inp.key, i))).length;
     const chip = h('span', { class: 'chip mono', title: inp.name, text: `${used}/${inp.channels.length}` });
     const toggle = () => { inp.collapsed = !inp.collapsed; save(); render(); };
-    if (inp.collapsed) { kids.push(h('div', { class: 'hdr cgrp cgrp-fold' + (off ? ' col-off' : ''), title: off ? `${inp.name} (${t('status_missing')})` : inp.name }, foldBtn(inp), chip)); return; }
+    if (inp.collapsed && !flt) { kids.push(h('div', { class: 'hdr cgrp cgrp-fold' + (off ? ' col-off' : ''), title: off ? `${inp.name} (${t('status_missing')})` : inp.name }, foldBtn(inp), chip)); return; }
     const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
       onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
     const tagChips = S.tags.filter((g) => tagChs(g, 'in', inp.key).length).map((g) => tagChip(g, `${g.name} ${rangeText(tagChs(g, 'in', inp.key))}`));
-    kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${inp.channels.length}` },
+    kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${chs.length}` },
       h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name, style: 'cursor:pointer', onclick: toggle, text: inp.name }), status),
       h('div', { class: 'nt', title: inp.note || inp.flow || '', style: 'cursor:pointer', onclick: toggle, text: inp.note || inp.flow || '' }),
-      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')),
-        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'in', key: inp.key }) }, icon('tag')), chip), h('div', { class: 'tagrow' }, tagChips)));
+      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')), chip), h('div', { class: 'tagrow' }, tagChips)));
   });
   cols.forEach((c) => {
     const off = c.inp.status === 'missing';
@@ -627,10 +693,10 @@ function render() {
     const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
     const tg = tagsAt('in', c.inp.key, c.i).map((x) => x.name).join(', ');
     kids.push(h('div', { class: 'hdr cch' + (c.gs ? ' gstart' : '') + (off ? ' col-off' : ''), title: tg ? `${chName(c.inp, c.i)} · ${tg}` : chName(c.inp, c.i) },
-      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, h('span', { class: 'vl' }, chName(c.inp, c.i), h('span', { class: 'n mono', text: ' ' + (c.i + 1) }))));
+      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl' }, chName(c.inp, c.i), h('span', { class: 'n mono', text: ' ' + (c.i + 1) }))));
   });
   let r = 0;
-  S.outputs.forEach((o) => {
+  vout.forEach(({ o, chs }) => {
     const routed = o.channels.filter((c) => c.src).length;
     const chip = h('span', { class: 'chip mono', title: o.name, text: `${routed}/${o.channels.length}` });
     const toggle = () => { o.collapsed = !o.collapsed; save(); render(); };
@@ -638,15 +704,14 @@ function render() {
     kids.push(h('div', { class: 'left rgrp' },
       foldBtn(o),
       h('div', { class: 'txt', style: 'cursor:pointer', title: t('fold'), onclick: toggle }, h('div', { class: 'nm', title: o.name }, h('span', { text: o.name })), h('div', { class: 'nt', title: o.note || '', text: o.note || '' })),
-      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('out', o) }, icon('edit')),
-        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog({ k: 'out', key: o.key }) }, icon('tag')), clr, chip)));
+      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('out', o) }, icon('edit')), clr, chip)));
     cols.forEach((c) => { const used = c.folded ? feeds(o, c.inp.key) : feeds(o, c.inp.key, c.i); kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') + (c.inp.status === 'missing' ? ' col-off' : '') }, used ? h('i') : null)); });
-    if (o.collapsed) return;
-    o.channels.forEach((ch, j) => {
+    if (o.collapsed && !flt) return;
+    chs.forEach((j) => { const ch = o.channels[j];
       const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); outLamps.set(`${o.key}/${j}`, lamp);
       const tg = tagsAt('out', o.key, j);
       kids.push(h('div', { class: 'left rch', title: tg.map((x) => x.note ? `${x.name}: ${x.note}` : x.name).join('\n') },
-        lamp, h('span', { class: 'n mono', text: String(j + 1) }), h('span', { class: 'lb', text: chName(o, j) }), tg.map((g) => tagChip(g)), listenButton('out', o.key, j, 'listenOut')));
+        lamp, h('span', { class: 'n mono', text: String(j + 1) }), h('span', { class: 'lb', text: chName(o, j) }), tagArea('out', o.key, j), listenButton('out', o.key, j, 'listenOut')));
       cols.forEach((c, ci) => {
         const off = c.inp.status === 'missing';
         if (c.folded) { kids.push(h('div', { class: 'sum gstart' + (off ? ' off' : '') }, ch.src && ch.src.in === c.inp.key ? h('i') : null)); return; }
