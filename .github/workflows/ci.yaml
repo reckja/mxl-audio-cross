@@ -26,6 +26,9 @@ jobs:
       - run: cargo test --all
 
   mxl-integration:
+    # TODO_: switched off until the libmxl FFI and its #[ignore] tests exist, and until scripts/build-mxl.sh
+    # installs the libmxl dependencies (stduuid was missing in the first run). Then remove this line.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

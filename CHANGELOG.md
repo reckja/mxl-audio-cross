@@ -26,3 +26,4 @@ First release: **demo UI only**. There is no backend yet: meters, CPU load, list
 - `AGENTS.md` derived from aPlay.
 - Every input is an NMOS receiver, every output an NMOS sender; channel count editable afterwards and pushed to the registry (demo chip and log).
 - CPU load chip (demo: simulated); multi-select tag filter; used/total chips removed.
+- CI job `mxl-integration` is switched off until the MXL FFI exists (`build-mxl.sh` failed on a missing stduuid dependency; `TODO_`).
