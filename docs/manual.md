@@ -59,7 +59,7 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 - Every input and output has a **remark**. It appears under the name and as a tooltip.
 - A **tag** marks a group of channels, for example *Commentary* or *Hall*. **Tags are global: one tag can hold channels of any input or output.** **Setting a tag on a channel:** click the tag area of a channel (right of the output name in a row, or the small tag symbol in an input column header). A list of all tags opens; tick the tags that channel should have. **Editing tags** (name, remark, delete, channel lists) is only possible in the tag manager, **Edit tags…** in the header or in that list.
 - **Tag bar** (below the header): lists all tags with their channel count. Click a tag to **filter**: the matrix then shows only the channels of that tag, on each side (inputs, outputs) where the tag has channels. Folding is ignored while a filter is on. **All** or a second click on the tag ends the filter. The remark of the tag shows next to the bar.
-- Tags show as chips on the channel rows of the outputs and in the group header of an input with their channel numbers there. The remark of a tag is its tooltip, and the tooltip also shows how many channels the tag holds in all.
+- Tags show as chips on the channel rows of the outputs. On an input they are written upright next to the channel name in the column header (several tags are separated by commas); a click on them opens the tag list. The remark of a tag is its tooltip, and the tooltip also shows how many channels the tag holds in all.
 
 ## Listening
 

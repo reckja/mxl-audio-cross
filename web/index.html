@@ -42,7 +42,7 @@
   --sel: color-mix(in srgb, var(--edit) 15%, transparent);
   --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --infow: 252px; --h1: 132px; --h2: 190px;
+  --infow: 252px; --h1: 116px; --h2: 190px;
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -116,7 +116,10 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .cch.gstart { border-left-color: var(--line2); }
 .cch .vl { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; white-space: nowrap; color: var(--text); }
 .cch .vn { color: var(--faint); flex: none; }
-.cch .vt { flex: 1 1 0; min-height: 0; max-height: 100%; overflow: hidden; text-overflow: ellipsis; }
+.cch .vbox { flex: 1 1 0; min-height: 0; width: 100%; display: flex; justify-content: center; gap: 3px; overflow: hidden; }
+.cch .vt, .cch .vg { min-height: 0; max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 13px; }
+.cch .vg { color: var(--edit); font-size: 10px; cursor: pointer; }
+.cch .vg:hover { text-decoration: underline; }
 .cch .vt .rn { display: inline; }
 .left { position: sticky; left: 0; z-index: 3; background: var(--bg); border-right: 1px solid var(--line2); }
 .rgrp { display: flex; align-items: center; gap: 4px; padding: 4px 6px 4px 4px; min-height: 46px; background: var(--panel);
@@ -159,7 +162,7 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .rn:hover { background: var(--raised); box-shadow: 0 0 0 2px var(--raised); }
 .inl { position: fixed; z-index: 60; height: 26px; padding: 0 8px; background: var(--panel); color: var(--text); border: 1px solid var(--edit); border-radius: var(--radius); font: inherit; outline: none; box-shadow: 0 4px 16px color-mix(in srgb, var(--bg) 60%, transparent); }
 /* Tag bar, tag picker */
-#tagbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#tagbar { user-select: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
 #tagbar .tbtn { min-height: 26px; }
 #tagbar .tbtn .chip { min-height: 14px; padding: 0 5px; }
 #tagbar .hint { color: var(--dim); font-size: 11px; }
@@ -661,6 +664,12 @@ function srcLine(inp) {
   const txt = n.state === 'active' ? `${t('srcFrom')} ${n.sender}` : n.state === 'disabled' ? t('srcOff') : t('srcNone');
   return h('div', { class: 'srcl', title: t('srcTip', n.sink, n.sender || '–') }, h('span', { class: 'sd', 'data-st': n.state }), h('span', { text: txt }));
 }
+// Tags of an input channel, written upright (vertical) next to the channel name. A click opens the tag picker.
+function vertTags(key, ch) {
+  const tg = tagsAt('in', key, ch); if (!tg.length) return null;
+  const el = h('span', { class: 'vl vg', title: tg.map((x) => (x.note ? `${x.name}: ${x.note}` : x.name)).join('\n'), text: tg.map((x) => x.name).join(', ') });
+  el.addEventListener('click', (e) => { e.stopPropagation(); openTagPicker(el, 'in', key, ch); }); return el;
+}
 let tagFilter = null;
 function tagArea(k, key, ch, small) {
   const tg = tagsAt(k, key, ch);
@@ -731,11 +740,10 @@ function render() {
     if (inp.collapsed && !flt) { kids.push(h('div', { class: 'hdr cgrp cgrp-fold' + (off ? ' col-off' : ''), title: off ? `${inp.name} (${t('status_missing')})` : inp.name }, foldBtn(inp), chip)); return; }
     const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
       onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
-    const tagChips = S.tags.filter((g) => tagChs(g, 'in', inp.key).length).map((g) => tagChip(g, `${g.name} ${rangeText(tagChs(g, 'in', inp.key))}`));
     kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${chs.length}` },
       h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, NAME_MAX, (v) => { inp.name = v; })), status),
       h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' }), srcLine(inp),
-      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')), chip), h('div', { class: 'tagrow' }, tagChips)));
+      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')), chip)));
   });
   cols.forEach((c) => {
     const off = c.inp.status === 'missing';
@@ -743,7 +751,7 @@ function render() {
     const lamp = h('span', { class: 'lamp m', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
     const tg = tagsAt('in', c.inp.key, c.i).map((x) => x.name).join(', ');
     kids.push(h('div', { class: 'hdr cch' + (c.gs ? ' gstart' : '') + (off ? ' col-off' : ''), title: tg ? `${chName(c.inp, c.i)} · ${tg}` : chName(c.inp, c.i) },
-      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl vn mono', text: String(c.i + 1) }), h('span', { class: 'vl vt', title: chName(c.inp, c.i) }, renameable('vltxt', chName(c.inp, c.i), NAME_MAX, (v) => { c.inp.channels[c.i].label = v; }))));
+      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl vn mono', text: String(c.i + 1) }), h('div', { class: 'vbox' }, h('span', { class: 'vl vt', title: chName(c.inp, c.i) }, renameable('vltxt', chName(c.inp, c.i), NAME_MAX, (v) => { c.inp.channels[c.i].label = v; })), vertTags(c.inp.key, c.i))));
   });
   let r = 0;
   vout.forEach(({ o, chs }) => {

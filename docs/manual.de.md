@@ -59,7 +59,7 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 - Jeder Ein- und Ausgang hat eine **Bemerkung**. Sie steht unter dem Namen und als Tooltip.
 - Ein **Tag** markiert eine Gruppe von Kanälen, zum Beispiel *Kommentar* oder *Hall*. **Tags sind global: ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.** **Tag auf einen Kanal setzen:** Klicke in den Tag-Bereich eines Kanals (rechts vom Namen in einer Ausgangszeile, oder das kleine Tag-Symbol im Kopf einer Eingangsspalte). Es öffnet sich eine Liste aller Tags, hake die Tags an, die der Kanal haben soll. **Tags bearbeiten** (Name, Bemerkung, löschen, Kanallisten) geht nur im Tag-Manager, **Tags bearbeiten…** in der Kopfzeile oder in dieser Liste.
 - **Tag-Leiste** (unter der Kopfzeile): listet alle Tags mit ihrer Kanalzahl. Ein Klick auf einen Tag **filtert**: Die Matrix zeigt dann nur die Kanäle dieses Tags, auf jeder Seite (Eingänge, Ausgänge), auf der der Tag Kanäle hat. Das Zuklappen wird während des Filters ignoriert. **Alle** oder ein zweiter Klick auf den Tag beendet den Filter. Die Bemerkung des Tags steht neben der Leiste.
-- Tags erscheinen als Chips in den Kanalzeilen der Ausgänge und im Gruppenkopf eines Eingangs mit den Kanalnummern dort. Die Bemerkung eines Tags ist sein Tooltip, der Tooltip zeigt auch, wie viele Kanäle der Tag insgesamt enthält.
+- Tags erscheinen als Chips in den Kanalzeilen der Ausgänge. Bei einem Eingang stehen sie hochkant neben dem Kanalnamen im Spaltenkopf (mehrere Tags sind durch Komma getrennt); ein Klick darauf öffnet die Tag-Liste. Die Bemerkung eines Tags ist sein Tooltip, der Tooltip zeigt auch, wie viele Kanäle der Tag insgesamt enthält.
 
 ## Abhören
 
