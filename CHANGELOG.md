@@ -27,3 +27,4 @@ First release: **demo UI only**. There is no backend yet: meters, CPU load, list
 - Every input is an NMOS receiver, every output an NMOS sender; channel count editable afterwards and pushed to the registry (demo chip and log).
 - CPU load chip (demo: simulated); multi-select tag filter; used/total chips removed.
 - CI job `mxl-integration` is switched off until the MXL FFI exists (`build-mxl.sh` failed on a missing stduuid dependency; `TODO_`).
+- `GET /api/v1/nmos` (registered, registry, connections); every 5 s the connected sender of each receiver is read from the registry Query API and shown in the input header.

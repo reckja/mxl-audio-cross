@@ -20,7 +20,7 @@ Reading (GET) is open. If `API_TOKEN` is set, every change (POST, PUT, DELETE) n
 | `PUT /api/v1/state` | Replace the whole state. The body is validated first (duplicate keys, names of 1 to 24 characters, 1 to 64 channels, routes to existing channels); invalid gives `400` and nothing changes. The routing is applied as one atomic change |
 | `GET /api/v1/scenes` | List: `[{"key":"hall-mics","name":"Hall Mics"}]` |
 | `POST /api/v1/scenes/{key}/recall` | Set the routing of the scene. `404` for an unknown key |
-| `GET /api/v1/nmos` (`TODO_`, not built yet) | NMOS status: registry, registered yes or no, node, senders and receivers. Body layout `TODO_` |
+| `GET /api/v1/nmos` | NMOS status: registry, registered yes or no, node, senders and receivers. Body layout `TODO_` |
 | `WS /api/v1/ws` | State events (see below) |
 | `GET /livez` | `200` while the process runs |
 | `GET /readyz` | `200` when the state is loaded, the routing is applied and the MXL binding is up; else `503` |
