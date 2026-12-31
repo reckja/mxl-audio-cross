@@ -37,9 +37,9 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 ## Die Matrix
 
-- **Zeilen** sind die Kanäle der Eingänge, gruppiert nach Eingang. Das Dreieck vor dem Eingangsnamen klappt die Gruppe zu (ein Klick auf den Namen tut dasselbe). Ein Punkt in einer zugeklappten Zeile zeigt, welche Ausgangskanäle der Eingang speist.
+- **Zeilen** sind die Kanäle der Eingänge, gruppiert nach Eingang. Der Pfeil-Knopf vor dem Eingangsnamen klappt die Gruppe zu (ein Klick auf den Namen tut dasselbe). Ein Punkt in einer zugeklappten Zeile zeigt, welche Ausgangskanäle der Eingang speist.
 - **Spalten** sind die Kanäle der Ausgänge, gruppiert nach Ausgang. Jeder Gruppenkopf zeigt Name, Bemerkung, die Zahl der belegten Kanäle (zum Beispiel `9/16`) und die Tags.
-- **Zuklappen**, wie im NMOS Crosspoint. Das Dreieck vor dem Eingangsnamen oder der Pfeil im Ausgangskopf klappt die Gruppe zu. Ein zugeklappter Eingang blendet seine Kanalzeilen aus, Punkte zeigen, welche Ausgänge er speist. Ein zugeklappter Ausgang wird eine schmale Spalte mit senkrecht geschriebenem Namen, Punkte zeigen, welche Eingangskanäle ihn speisen. **Alle zuklappen** und **Alle aufklappen** in der Kopfzeile erledigen alle Gruppen auf einmal. Der Zustand bleibt in diesem Browser erhalten.
+- **Zuklappen**, wie im NMOS Crosspoint. Der Pfeil-Knopf vor dem Eingangsnamen oder der im Ausgangskopf klappt die Gruppe zu. Ein zugeklappter Eingang blendet seine Kanalzeilen aus, Punkte zeigen, welche Ausgänge er speist. Ein zugeklappter Ausgang wird eine schmale Spalte mit senkrecht geschriebenem Namen, Punkte zeigen, welche Eingangskanäle ihn speisen. **Alle zuklappen** und **Alle aufklappen** in der Kopfzeile erledigen alle Gruppen auf einmal. Der Zustand bleibt in diesem Browser erhalten.
 - Über einem Kreuzpunkt werden seine Zeile und Spalte hervorgehoben.
 - **Tastatur:** Tab springt in die Matrix, die Pfeiltasten bewegen zwischen den Kreuzpunkten (zugeklappte Ausgänge werden übersprungen), Pos1 und Ende springen zur ersten und letzten Spalte, Leertaste oder Enter setzt oder löscht den Kreuzpunkt.
 

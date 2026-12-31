@@ -37,9 +37,9 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 ## The matrix
 
-- **Rows** are the channels of the inputs, grouped by input. The triangle in front of an input name folds the group (a click on the name does the same). A dot in a folded row shows which output channels the input feeds.
+- **Rows** are the channels of the inputs, grouped by input. The arrow button in front of an input name folds the group (a click on the name does the same). A dot in a folded row shows which output channels the input feeds.
 - **Columns** are the channels of the outputs, grouped by output. Every group header shows the name, the remark, the routed count (for example `9/16`) and the tags.
-- **Folding**, as in NMOS Crosspoint. The triangle in front of an input name, or the arrow in an output header, folds the group. A folded input hides its channel rows; dots show which outputs it feeds. A folded output becomes one narrow column with its name written vertically; dots show which input channels feed it. **Fold all** and **Unfold all** in the header do every group at once. The state is kept in this browser.
+- **Folding**, as in NMOS Crosspoint. The arrow button in front of an input name, or the one in an output header, folds the group. A folded input hides its channel rows; dots show which outputs it feeds. A folded output becomes one narrow column with its name written vertically; dots show which input channels feed it. **Fold all** and **Unfold all** in the header do every group at once. The state is kept in this browser.
 - Hovering a crosspoint highlights its row and column.
 - **Keyboard:** Tab enters the matrix, the arrow keys move between crosspoints (folded outputs are skipped), Home and End jump to the first and last column, Space or Enter sets or clears the crosspoint.
 
