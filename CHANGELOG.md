@@ -42,3 +42,4 @@ First release: **demo UI only**. There is no backend yet: meters, CPU load, list
 - WebUI: folded inputs show the name vertically in the header (with status lamp); the empty header row shrinks when all inputs are folded.
 - Engine metrics on `/metrics` (blocks, late blocks, resyncs, input misses, write errors, realtime, tai_ok); level meters over `WS /api/v1/meters` (about 20 per second); the WebUI shows the real levels in backend mode.
 - Dockerfile builds libmxl inside the image on Ubuntu 24.04 (same base as the runtime, so the C++ libraries match).
+- Latency documented: about 6 ms added by the matrix (README, manual, specification).

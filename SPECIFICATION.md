@@ -104,3 +104,7 @@ Platform contract V2 and V12. Switched on by `MXL_ENABLED=true`; else a mock run
 9. `PLAYER_RT_PRIORITY` (1 to 49) asks for `SCHED_FIFO` for the audio thread. If the kernel refuses, the thread runs with normal scheduling and the state is reported.
 10. At start the function checks `CLOCK_TAI - CLOCK_REALTIME = 37 s`. If not, it logs an error, reports `tai_ok = false` and starts anyway.
 11. Meters: peak per flat input and output channel, scale 0 (-60 dBFS) to 1 (0 dBFS), updated per block by the audio thread with atomics.
+
+## Latency (measured)
+
+The cross SHOULD add no more than one block plus the read lag. Measured with real libmxl on a quiet test system (240-sample blocks): mean 288 samples (6.0 ms), minimum 240, maximum 480. Every routed channel has the same delay. Values under load and on the platform are `TODO_`.

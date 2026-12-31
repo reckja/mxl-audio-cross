@@ -117,3 +117,16 @@ Der Entwurf der ganzen API steht in `docs/api.md`. **Die Demo hat keinen Server.
 ## Demo und Backend
 
 Wird die Seite von der Funktion selbst ausgeliefert, arbeitet sie mit dem echten Zustand: Jede Änderung wird auf dem Server gespeichert, und Änderungen anderer Clients (Szenen-Aufruf per API, ein zweiter Browser) erscheinen sofort. An anderer Stelle geöffnet (Datei, Vorschau) ist es eine Demo mit Testdaten in diesem Browser. In beiden Fällen sind Pegel und Hören noch simuliert, bis die MXL-Anbindung getestet ist.
+
+## Latenz
+
+Die Matrix verzögert das Audio im Schnitt um etwa **6 ms** (gemessen mit echtem libmxl: Blöcke zu 240 Samples, Quelle schreibt in Echtzeit, normales Scheduling, 2 Kerne, ohne Last).
+
+| Messwert | Min | Mittel | Max |
+| --- | --- | --- | --- |
+| Von der Matrix hinzugefügt (Eingangs- bis Ausgangs-Head) | 240 Samples (5,0 ms) | 288 Samples (6,0 ms) | 480 Samples (10,0 ms) |
+
+- Die Verzögerung kommt von der Blockgrösse (`MXL_COMMIT_SAMPLES`, Standard 240 Samples = 5 ms) plus dem Abstand `MXL_LATENCY_SAMPLES`, mit dem gelesen wird. Kleinere Blöcke senken sie und kosten CPU.
+- Nicht enthalten: die Verzögerung des Senders vor der Matrix und des Empfängers danach.
+- Noch nicht gemessen: unter Last, mit `SCHED_FIFO` auf der Plattform, auf echter Hardware. Die 6 ms gelten für ein ruhiges Testsystem, bis der Plattformtest sie bestätigt.
+- Pro Einstellung fest: Alle geroutete Kanäle haben dieselbe Verzögerung und bleiben untereinander in Phase.

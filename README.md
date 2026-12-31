@@ -145,3 +145,16 @@ Prometheus text on `/metrics`. Prefix `mxl_audio_cross_`. Names as in `src/api.r
 ## Licence
 
 MIT, see `LICENSE`. Third-party notices: `THIRD_PARTY_NOTICES.md`. No GPL code.
+
+## Latency
+
+The matrix adds about **6 ms** of audio delay on average (measured with real libmxl: 240-sample blocks, source committing in real time, normal scheduling, 2 cores, no load).
+
+| Measure | Min | Mean | Max |
+| --- | --- | --- | --- |
+| Added by the cross (input head to output head) | 240 samples (5.0 ms) | 288 samples (6.0 ms) | 480 samples (10.0 ms) |
+
+- The delay comes from the block size (`MXL_COMMIT_SAMPLES`, default 240 samples = 5 ms) plus the lag `MXL_LATENCY_SAMPLES` that keeps reads behind the writer. A smaller block size lowers it and costs CPU.
+- Not part of the number: the delay of the sender before the cross and of the receiver after it.
+- Not measured yet: under load, with `SCHED_FIFO` on the platform, on real hardware. Treat 6 ms as the figure of a quiet test system until the platform test confirms it.
+- Fixed per setting: the delay is the same for every routed channel, so channels stay in phase with each other.
