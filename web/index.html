@@ -93,7 +93,7 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 
 /* Matrix */
 #scroll { flex: 1; overflow: auto; position: relative; }
-#grid { display: grid; width: max-content; min-width: 100%; }
+#grid { display: grid; width: max-content; min-width: 100%; user-select: none; }
 #grid > * { min-width: 0; }
 .hdr { position: sticky; top: 0; z-index: 4; background: var(--panel); }
 .corner { grid-row: span 2; z-index: 6; left: 0; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2);
@@ -754,7 +754,33 @@ function foldAll(on) { S.inputs.forEach((x) => { x.collapsed = on; }); S.outputs
 
 /* grid events: click, roving focus, arrow keys, crosshair */
 const gridEl = $('#grid');
-gridEl.addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (!b) return; const o = findOut(b.dataset.oi), ch = o.channels[+b.dataset.oc]; const ik = b.dataset.ii, ic = +b.dataset.ic;
+/* Drag over crosspoints with the mouse: the first crosspoint decides. If it was off, every crosspoint you pass is set; if it was on, every set crosspoint you pass is cleared.
+   Touch and keyboard keep the plain toggle (click). */
+let drag = null, mouseHandled = false;
+function applyCell(b, mode) {
+  const o = findOut(b.dataset.oi), oc = +b.dataset.oc, ch = o.channels[oc], ik = b.dataset.ii, ic = +b.dataset.ic; const isOn = !!ch.src && ch.src.in === ik && ch.src.ch === ic;
+  if (mode === 'set' && !isOn) { ch.src = { in: ik, ch: ic };
+    gridEl.querySelectorAll(`.cell[data-oi="${CSS.escape(b.dataset.oi)}"][data-oc="${oc}"]`).forEach((c) => c.setAttribute('aria-pressed', String(c === b))); drag.changed = true; }
+  else if (mode === 'clear' && isOn) { ch.src = null; b.setAttribute('aria-pressed', 'false'); drag.changed = true; }
+}
+gridEl.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'touch' || e.button !== 0) return; const b = e.target.closest('.cell'); if (!b) return;
+  const o = findOut(b.dataset.oi), ch = o.channels[+b.dataset.oc]; const isOn = !!ch.src && ch.src.in === b.dataset.ii && ch.src.ch === +b.dataset.ic;
+  drag = { mode: isOn ? 'clear' : 'set', last: b, x: e.clientX, y: e.clientY, changed: false }; mouseHandled = true; focusPos = { r: +b.dataset.r, c: +b.dataset.c }; applyCell(b, drag.mode);
+});
+document.addEventListener('pointermove', (e) => {
+  if (!drag) return; if (!(e.buttons & 1)) { endDrag(); return; }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y, steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
+  for (let k = 1; k <= steps; k++) { const el = document.elementFromPoint(drag.x + dx * k / steps, drag.y + dy * k / steps); const c = el && el.closest ? el.closest('.cell') : null;
+    if (c && c !== drag.last) { drag.last = c; focusPos = { r: +c.dataset.r, c: +c.dataset.c }; applyCell(c, drag.mode); } }
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+function endDrag() {
+  if (!drag) return; const d = drag; drag = null; setTimeout(() => { mouseHandled = false; }, 0);
+  if (d.changed) { save(); render(); const f = cellAt(focusPos.r, focusPos.c); if (f) f.focus(); }
+}
+document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
+gridEl.addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (!b) return; if (mouseHandled) { mouseHandled = false; return; } const o = findOut(b.dataset.oi), ch = o.channels[+b.dataset.oc]; const ik = b.dataset.ii, ic = +b.dataset.ic;
   focusPos = { r: +b.dataset.r, c: +b.dataset.c };
   if (ch.src && ch.src.in === ik && ch.src.ch === ic) ch.src = null; else ch.src = { in: ik, ch: ic }; save(); render(); const f = cellAt(focusPos.r, focusPos.c); if (f) f.focus(); });
 gridEl.addEventListener('keydown', (e) => { const b = e.target.closest('.cell'); if (!b || !NAV.active.length) return; let r = +b.dataset.r, c = +b.dataset.c; const ai = NAV.active.indexOf(c);
