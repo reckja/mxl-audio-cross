@@ -45,6 +45,7 @@ Anleitung zum MXL Audio Cross: eine Audio-Kreuzschiene für MXL. Sie baut neue A
 
 ## Ein- und Ausgänge
 
+- **Direkt umbenennen:** Klicke auf einen Namen (Eingang, Ausgang oder Kanal) und tippe. **Enter** oder ein Klick daneben speichert, **Escape** bricht ab, ein leerer Name wird ignoriert. Zugeklappt wird nur über den Pfeil-Knopf.
 - Der **Stift** öffnet den Editor: Name, Bemerkung und der Name jedes Kanals. Die Kanalzahl lässt sich nicht ändern.
 - **Löschen** (rot, zweimal drücken) entfernt den Ein- oder Ausgang. Belegungen, die ihn nutzten, werden gelöscht.
 - Das **x** im Ausgangskopf löscht alle Belegungen dieses Ausgangs (zweimal drücken).

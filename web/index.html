@@ -145,6 +145,10 @@ header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
 .cell.off[aria-pressed="true"]::after { background: transparent; border: 2px dashed var(--standby); }
 .cell:focus-visible { outline-offset: -2px; z-index: 2; }
 
+/* Rename in place */
+.rn { cursor: text; border-radius: 3px; }
+.rn:hover { background: var(--raised); box-shadow: 0 0 0 2px var(--raised); }
+.inl { position: fixed; z-index: 60; height: 26px; padding: 0 8px; background: var(--panel); color: var(--text); border: 1px solid var(--edit); border-radius: var(--radius); font: inherit; outline: none; box-shadow: 0 4px 16px color-mix(in srgb, var(--bg) 60%, transparent); }
 /* Tag bar, tag picker */
 #tagbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 12px; background: var(--panel); border-bottom: 1px solid var(--line); }
 #tagbar .tbtn { min-height: 26px; }
@@ -289,7 +293,7 @@ const I18N = {
     resetDemo: 'Reset demo data', language: 'Language', closeBtn: 'Close', routeAria: 'Input {0} channel {1} to output {2} channel {3}',
     emptyMsg: 'No inputs or outputs yet. Add an input (a source flow) and an output (a new sender), then click a crosspoint.',
     noteSilence: 'Unrouted output channels carry silence.', outTools: 'Output tools', chNo: 'Channel {0}',
-    tagAll: 'All', tagPick: 'Set tags of channel {0}', pickEdit: 'Edit tags…', pickNone: 'No tags yet.', filterEmpty: 'This tag filter leaves nothing to show.', foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'From MXL', kOut: 'To MXL', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
+    clickRename: 'Click to rename', tagAll: 'All', tagPick: 'Set tags of channel {0}', pickEdit: 'Edit tags…', pickNone: 'No tags yet.', filterEmpty: 'This tag filter leaves nothing to show.', foldAll: 'Fold all', unfoldAll: 'Unfold all', kIn: 'From MXL', kOut: 'To MXL', all: 'All', none: 'None', tagsMgr: 'Tags (across all flows)', noTags: 'No tags yet. A tag can hold channels of any input or output.',
     copyOut: 'Copy as new output…', copyOutTitle: 'Copy «{0}» as new output', copySuffix: ' copy', copyRoutes: 'Copy the routes',
     sceneActive: 'Scene', sceneModified: 'changed', via_ui: 'by UI', via_api: 'by API', sceneKeyHint: 'The scene gets a stable key. The API addresses the scene by this key, not by its name.',
     apiTitle: 'Scene API', apiHint: 'A control system such as Sofie recalls a scene with one HTTP call. Replace host and port. The address uses the key of the scene.', apiRecall: 'Recall a scene',
@@ -314,7 +318,7 @@ const I18N = {
     resetDemo: 'Demo-Daten zurücksetzen', language: 'Sprache', closeBtn: 'Schliessen', routeAria: 'Eingang {0} Kanal {1} auf Ausgang {2} Kanal {3}',
     emptyMsg: 'Noch keine Ein- oder Ausgänge. Füge einen Eingang (Quell-Flow) und einen Ausgang (neuer Sender) hinzu und klicke dann einen Kreuzpunkt.',
     noteSilence: 'Nicht belegte Ausgangskanäle führen Stille.', outTools: 'Ausgangs-Werkzeuge', chNo: 'Kanal {0}',
-    tagAll: 'Alle', tagPick: 'Tags für Kanal {0} setzen', pickEdit: 'Tags bearbeiten…', pickNone: 'Noch keine Tags.', filterEmpty: 'Dieser Tag-Filter lässt nichts übrig.', foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Von MXL', kOut: 'Nach MXL', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
+    clickRename: 'Klicken zum Umbenennen', tagAll: 'Alle', tagPick: 'Tags für Kanal {0} setzen', pickEdit: 'Tags bearbeiten…', pickNone: 'Noch keine Tags.', filterEmpty: 'Dieser Tag-Filter lässt nichts übrig.', foldAll: 'Alle zuklappen', unfoldAll: 'Alle aufklappen', kIn: 'Von MXL', kOut: 'Nach MXL', all: 'Alle', none: 'Keine', tagsMgr: 'Tags (über alle Flows)', noTags: 'Noch keine Tags. Ein Tag kann Kanäle beliebiger Ein- und Ausgänge enthalten.',
     copyOut: 'Als neuen Ausgang kopieren…', copyOutTitle: '«{0}» als neuen Ausgang kopieren', copySuffix: ' Kopie', copyRoutes: 'Belegungen mitkopieren',
     sceneActive: 'Szene', sceneModified: 'geändert', via_ui: 'über UI', via_api: 'über API', sceneKeyHint: 'Die Szene bekommt einen stabilen Schlüssel. Die API spricht die Szene über diesen Schlüssel an, nicht über den Namen.',
     apiTitle: 'Szenen-API', apiHint: 'Ein Leitsystem wie Sofie ruft eine Szene mit einem HTTP-Aufruf ab. Host und Port ersetzen. Die Adresse enthält den Schlüssel der Szene.', apiRecall: 'Szene abrufen',
@@ -610,6 +614,20 @@ const feeds = (o, inKey, ch) => o.channels.some((c) => c.src && c.src.in === inK
 const foldBtn = (obj, cls) => h('button', { class: 'btn sq fold ' + (cls || ''), type: 'button', title: t('fold'), 'aria-label': t('fold'), 'aria-expanded': String(!obj.collapsed),
   onclick: () => { obj.collapsed = !obj.collapsed; save(); render(); } }, icon('chevron'));
 
+// Click on a name edits it in place. Enter or leaving the field saves, Escape cancels. An empty name is ignored.
+let editing = null;
+function inlineEdit(el, value, max, onCommit) {
+  if (editing) editing.finish(true);
+  const r = el.getBoundingClientRect();
+  const inp = h('input', { type: 'text', class: 'inl', maxlength: max, value, 'aria-label': t('clickRename') });
+  inp.style.cssText = `left:${Math.max(4, r.left - 4)}px;top:${Math.max(4, r.top - 3)}px;width:${Math.max(150, Math.min(260, r.width + 12))}px`;
+  let done = false;
+  const finish = (save_) => { if (done) return; done = true; editing = null; const v = inp.value.trim(); inp.remove(); if (save_ && v && v !== value) onCommit(v); };
+  inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+  inp.addEventListener('blur', () => finish(true));
+  editing = { finish }; document.body.append(inp); inp.focus(); inp.select();
+}
+const renameable = (cls, text, max, onCommit, extra) => { const e = h('span', { class: cls + ' rn', title: t('clickRename'), text, ...(extra || {}) }); e.addEventListener('click', (ev) => { ev.stopPropagation(); inlineEdit(e, text, max, (v) => { onCommit(v); save(); render(); }); }); return e; };
 let tagFilter = null;
 function tagArea(k, key, ch, small) {
   const tg = tagsAt(k, key, ch);
@@ -677,14 +695,13 @@ function render() {
     const off = inp.status === 'missing';
     const used = inp.channels.filter((_, i) => S.outputs.some((o) => feeds(o, inp.key, i))).length;
     const chip = h('span', { class: 'chip mono', title: inp.name, text: `${used}/${inp.channels.length}` });
-    const toggle = () => { inp.collapsed = !inp.collapsed; save(); render(); };
     if (inp.collapsed && !flt) { kids.push(h('div', { class: 'hdr cgrp cgrp-fold' + (off ? ' col-off' : ''), title: off ? `${inp.name} (${t('status_missing')})` : inp.name }, foldBtn(inp), chip)); return; }
     const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
       onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
     const tagChips = S.tags.filter((g) => tagChs(g, 'in', inp.key).length).map((g) => tagChip(g, `${g.name} ${rangeText(tagChs(g, 'in', inp.key))}`));
     kids.push(h('div', { class: 'hdr cgrp' + (off ? ' col-off' : ''), style: `grid-column: span ${chs.length}` },
-      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name, style: 'cursor:pointer', onclick: toggle, text: inp.name }), status),
-      h('div', { class: 'nt', title: inp.note || inp.flow || '', style: 'cursor:pointer', onclick: toggle, text: inp.note || inp.flow || '' }),
+      h('div', { class: 'nmrow' }, foldBtn(inp), h('div', { class: 'nm', title: inp.name }, renameable('nmtxt', inp.name, 40, (v) => { inp.name = v; })), status),
+      h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' }),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')), chip), h('div', { class: 'tagrow' }, tagChips)));
   });
   cols.forEach((c) => {
@@ -693,17 +710,16 @@ function render() {
     const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); inLamps.set(`${c.inp.key}/${c.i}`, lamp);
     const tg = tagsAt('in', c.inp.key, c.i).map((x) => x.name).join(', ');
     kids.push(h('div', { class: 'hdr cch' + (c.gs ? ' gstart' : '') + (off ? ' col-off' : ''), title: tg ? `${chName(c.inp, c.i)} · ${tg}` : chName(c.inp, c.i) },
-      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl' }, chName(c.inp, c.i), h('span', { class: 'n mono', text: ' ' + (c.i + 1) }))));
+      listenButton('in', c.inp.key, c.i, 'listenIn'), lamp, tagArea('in', c.inp.key, c.i, true), h('span', { class: 'vl' }, renameable('vltxt', chName(c.inp, c.i), 24, (v) => { c.inp.channels[c.i].label = v; }), h('span', { class: 'n mono', text: ' ' + (c.i + 1) }))));
   });
   let r = 0;
   vout.forEach(({ o, chs }) => {
     const routed = o.channels.filter((c) => c.src).length;
     const chip = h('span', { class: 'chip mono', title: o.name, text: `${routed}/${o.channels.length}` });
-    const toggle = () => { o.collapsed = !o.collapsed; save(); render(); };
     const clr = h('button', { class: 'btn sq', type: 'button', title: t('clear'), 'aria-label': t('clear') }, icon('x')); armed2(clr, () => { o.channels.forEach((c) => { c.src = null; }); save(); render(); });
     kids.push(h('div', { class: 'left rgrp' },
       foldBtn(o),
-      h('div', { class: 'txt', style: 'cursor:pointer', title: t('fold'), onclick: toggle }, h('div', { class: 'nm', title: o.name }, h('span', { text: o.name })), h('div', { class: 'nt', title: o.note || '', text: o.note || '' })),
+      h('div', { class: 'txt' }, h('div', { class: 'nm', title: o.name }, renameable('nmtxt', o.name, 40, (v) => { o.name = v; })), h('div', { class: 'nt', title: o.note || '', text: o.note || '' })),
       h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('out', o) }, icon('edit')), clr, chip)));
     cols.forEach((c) => { const used = c.folded ? feeds(o, c.inp.key) : feeds(o, c.inp.key, c.i); kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') + (c.inp.status === 'missing' ? ' col-off' : '') }, used ? h('i') : null)); });
     if (o.collapsed && !flt) return;
@@ -711,7 +727,7 @@ function render() {
       const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); outLamps.set(`${o.key}/${j}`, lamp);
       const tg = tagsAt('out', o.key, j);
       kids.push(h('div', { class: 'left rch', title: tg.map((x) => x.note ? `${x.name}: ${x.note}` : x.name).join('\n') },
-        lamp, h('span', { class: 'n mono', text: String(j + 1) }), h('span', { class: 'lb', text: chName(o, j) }), tagArea('out', o.key, j), listenButton('out', o.key, j, 'listenOut')));
+        lamp, h('span', { class: 'n mono', text: String(j + 1) }), h('span', { class: 'lb' }, renameable('lbtxt', chName(o, j), 24, (v) => { o.channels[j].label = v; })), tagArea('out', o.key, j), listenButton('out', o.key, j, 'listenOut')));
       cols.forEach((c, ci) => {
         const off = c.inp.status === 'missing';
         if (c.folded) { kids.push(h('div', { class: 'sum gstart' + (off ? ' off' : '') }, ch.src && ch.src.in === c.inp.key ? h('i') : null)); return; }

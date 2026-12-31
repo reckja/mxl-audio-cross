@@ -45,6 +45,7 @@ Guide to the MXL Audio Cross: an audio crosspoint matrix for MXL. It builds new 
 
 ## Inputs and outputs
 
+- **Rename in place:** click a name (input, output or channel) and type. **Enter** or a click elsewhere saves, **Escape** cancels, an empty name is ignored. Folding is done with the arrow button only.
 - The **pencil** opens the editor: name, remark and the name of every channel. The channel count cannot be changed.
 - **Delete** (red, press twice) removes the input or output. Routes that used it are cleared.
 - The **x** in an output header clears all routes of that output (press twice).
