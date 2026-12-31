@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MXL Audio Cross</title>
+<link rel="icon" href="data:,">
+<style>
+/* Tokens: Modern direction of audio/ui, same values as aPlay docs/DESIGN.md. Hex values only in these blocks. */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg:#09090b; --panel:#18181b; --raised:#27272a; --raised2:#27272a;
+  --line:#27272a; --line2:#52525b;
+  --text:#fafafa; --dim:#a1a1aa; --faint:#93939b;
+  --pri:#fafafa; --pri-fg:#18181b; --edit:#6aa5ff;
+  --run:#3fbf8a; --standby:#e9a63a; --danger:#ff4a3d;
+  --audio-groove:#09090b; --audio-level:#2fae6e; --audio-warn:#e3c23a; --audio-clip:#ff4a3d;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:#ffffff; --panel:#fafafa; --raised:#f4f4f5; --raised2:#e4e4e7;
+  --line:#e4e4e7; --line2:#a1a1aa;
+  --text:#09090b; --dim:#52525b; --faint:#62626a;
+  --pri:#18181b; --pri-fg:#fafafa; --edit:#1f5fd0;
+  --run:#0b7d52; --standby:#9c5c00; --danger:#c4281f;
+  --audio-groove:#f4f4f5; --audio-level:#25a266; --audio-warn:#d9b21c; --audio-clip:#d0372f;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --bg:#ffffff; --panel:#fafafa; --raised:#f4f4f5; --raised2:#e4e4e7;
+    --line:#e4e4e7; --line2:#a1a1aa;
+    --text:#09090b; --dim:#52525b; --faint:#62626a;
+    --pri:#18181b; --pri-fg:#fafafa; --edit:#1f5fd0;
+    --run:#0b7d52; --standby:#9c5c00; --danger:#c4281f;
+    --audio-groove:#f4f4f5; --audio-level:#25a266; --audio-warn:#d9b21c; --audio-clip:#d0372f;
+  }
+}
+:root {
+  --radius:6px; --card-radius:8px;
+  --sel: color-mix(in srgb, var(--edit) 15%, transparent);
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --infow: 252px; --h1: 92px; --h2: 116px;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg); color: var(--text); font: 13px/1.4 var(--font);
+  display: flex; flex-direction: column; overflow: hidden;
+  transition: background-color 120ms, color 120ms;
+}
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+button, input, select, textarea { font: inherit; color: inherit; }
+svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px;
+  background: var(--raised); border: 1px solid var(--line2); border-radius: var(--radius); cursor: pointer;
+  transition: background-color 90ms, border-color 90ms, color 90ms;
+}
+.btn:hover { background: var(--raised2); }
+.btn:active { box-shadow: inset 0 1px 2px var(--bg); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.pri { background: var(--pri); color: var(--pri-fg); border-color: var(--pri); }
+.btn.pri:hover { opacity: .9; }
+.btn.danger { color: var(--danger); }
+.btn.danger[data-armed] { background: var(--danger); color: var(--bg); border-color: var(--danger); }
+.btn.sq { padding: 0; width: 28px; justify-content: center; }
+.btn[aria-pressed="true"] { border-color: var(--edit); color: var(--edit); background: var(--sel); }
+:focus-visible { outline: 2px solid var(--edit); outline-offset: 1px; }
+.seg { display: inline-flex; }
+.seg .btn { border-radius: 0; margin-left: -1px; }
+.seg .btn:first-child { border-radius: var(--radius) 0 0 var(--radius); margin-left: 0; }
+.seg .btn:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.seg .btn[aria-pressed="true"] { background: var(--pri); color: var(--pri-fg); border-color: var(--pri); position: relative; }
+
+/* Header */
+header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px;
+  background: var(--panel); border-bottom: 1px solid var(--line);
+}
+header h1 { font-size: 13px; margin: 0 4px 0 0; letter-spacing: .02em; }
+.label { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.grow { flex: 1; }
+.group { display: inline-flex; align-items: center; gap: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--run); display: inline-block; }
+.stat { color: var(--dim); }
+.stat b { color: var(--text); font-weight: 600; }
+.demo { color: var(--standby); font-size: 11px; border: 1px solid var(--standby); border-radius: var(--radius); padding: 1px 6px; }
+
+/* Matrix */
+#scroll { flex: 1; overflow: auto; position: relative; }
+#grid { display: grid; width: max-content; min-width: 100%; }
+#grid > * { min-width: 0; }
+.hdr { position: sticky; top: 0; z-index: 4; background: var(--panel); }
+.corner { grid-row: span 2; z-index: 6; left: 0; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2);
+  padding: 8px 10px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; height: calc(var(--h1) + var(--h2)); }
+.ogrp { height: var(--h1); padding: 6px 8px; border-left: 1px solid var(--line2); border-bottom: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 3px; overflow: hidden; }
+.ogrp .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ogrp .nt { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 15px; }
+.ogrp .tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: auto; align-items: center; }
+.ogrp .btn.sq { width: 24px; min-height: 24px; }
+.och { top: var(--h1); height: var(--h2); z-index: 4; border-bottom: 1px solid var(--line2); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 0 6px; gap: 4px; }
+.och.gstart { border-left-color: var(--line2); }
+.och .vl { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; white-space: nowrap; color: var(--text); }
+.och .vl .n { color: var(--faint); margin-top: 3px; }
+.left { position: sticky; left: 0; z-index: 3; background: var(--bg); border-right: 1px solid var(--line2); }
+.igrp { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; min-height: 46px; background: var(--panel);
+  border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line); }
+.igrp .txt { flex: 1; min-width: 0; }
+.igrp .nm { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; gap: 6px; align-items: center; }
+.igrp .nt { color: var(--dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.igrp .tools { display: flex; gap: 4px; align-items: center; }
+.igrp .btn.sq { width: 24px; min-height: 24px; }
+.fold { width: 32px; height: 32px; }
+.fold svg { transition: transform 90ms; }
+.fold[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 0 6px; min-height: 16px; border: 1px solid var(--line2);
+  border-radius: 99px; color: var(--dim); white-space: nowrap; background: var(--raised); }
+.chip.status { cursor: default; }
+.chip.status[data-st="online"] { color: var(--run); border-color: var(--run); }
+.chip.status[data-st="missing"] { color: var(--danger); border-color: var(--danger); }
+.gcell { background: var(--panel); border-top: 1px solid var(--line2); border-bottom: 1px solid var(--line); border-left: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center; }
+.gcell.gstart { border-left-color: var(--line2); }
+.gcell i { width: 6px; height: 6px; border-radius: 50%; background: var(--edit); }
+.ich { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; height: var(--cw); border-bottom: 1px solid var(--line); }
+.ich .n { width: 20px; text-align: right; color: var(--faint); font-size: 11px; }
+.ich .lb { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ich .chip { margin-left: 2px; }
+.row-off .ich .lb, .row-off .ich .n { color: var(--faint); }
+.row-off.left { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 7px); }
+.cell { height: var(--cw); border: 0; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); background: transparent; padding: 0;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; border-radius: 0; }
+.cell.gstart { border-left-color: var(--line2); }
+.cell::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--line2); transition: background-color 60ms, border-color 60ms, transform 60ms; }
+.cell:hover::after { border-color: var(--text); }
+.cell[aria-pressed="true"]::after { background: var(--edit); border-color: var(--edit); width: 12px; height: 12px; }
+.cell.off { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--danger) 10%, transparent) 6px 7px); }
+.cell.off[aria-pressed="true"]::after { background: transparent; border: 2px dashed var(--standby); }
+.cell:focus-visible { outline-offset: -2px; z-index: 2; }
+
+/* Lamps and listen */
+.lamp { width: 8px; height: 8px; border-radius: 50%; background: var(--audio-groove); border: 1px solid var(--line2); flex: none; }
+.lamp[data-sig="1"] { background: var(--audio-level); border-color: var(--audio-level); box-shadow: 0 0 5px var(--audio-level); }
+.lamp[data-sig="2"] { background: var(--audio-clip); border-color: var(--audio-clip); box-shadow: 0 0 5px var(--audio-clip); }
+.lamp[data-sig="mute"] { background: transparent; border: 1px dashed var(--standby); }
+.lbtn { width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius);
+  background: transparent; border: 1px solid transparent; color: var(--dim); cursor: pointer; flex: none; }
+.lbtn:hover { color: var(--text); border-color: var(--line2); }
+.lbtn[aria-pressed="true"] { color: var(--edit); border-color: var(--edit); background: var(--sel); }
+
+/* Monitor bar */
+#monitor { display: none; align-items: center; gap: 10px; padding: 6px 12px; background: var(--panel); border-top: 1px solid var(--line2); }
+#monitor.on { display: flex; }
+#empty { padding: 40px; color: var(--dim); max-width: 560px; }
+
+/* Dialogs */
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line2); border-radius: var(--card-radius); padding: 0; width: min(520px, 94vw); max-height: 90vh; }
+dialog.wide { width: min(720px, 96vw); }
+dialog::backdrop { background: color-mix(in srgb, var(--bg) 70%, transparent); }
+dialog form { display: flex; flex-direction: column; max-height: 90vh; }
+.dh { padding: 12px 16px; border-bottom: 1px solid var(--line); font-weight: 600; }
+.db { padding: 14px 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.df { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.fld { display: flex; flex-direction: column; gap: 4px; }
+.fld > span { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.fld input[type=text], .fld input[type=number], .fld select, .fld textarea, .in {
+  background: var(--audio-groove); border: 1px solid var(--line2); border-radius: var(--radius); padding: 6px 8px; min-height: 30px; width: 100%; }
+.fld textarea { resize: vertical; min-height: 56px; }
+.hint { color: var(--dim); font-size: 11px; }
+.chgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.chgrid label { display: flex; align-items: center; gap: 6px; }
+.chgrid .n { width: 22px; text-align: right; color: var(--faint); font-size: 11px; }
+.tagbox { border: 1px solid var(--line); border-radius: var(--card-radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.chpick { display: flex; flex-wrap: wrap; gap: 4px; }
+.chpick .btn { min-height: 26px; padding: 0; width: 34px; justify-content: center; font-size: 11px; }
+.pf { display: flex; align-items: center; gap: 8px; background: var(--audio-groove); border: 1px solid var(--line2); border-radius: var(--radius); padding: 0 8px; min-height: 30px; width: 180px; }
+.pf .pf-l { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); cursor: default; }
+.pf input { flex: 1; min-width: 0; border: 0; background: transparent; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; outline: none; }
+.pf:focus-within { outline: 2px solid var(--edit); outline-offset: 1px; }
+.pf .pf-u { color: var(--dim); font-size: 11px; }
+.err { color: var(--danger); font-size: 12px; }
+
+@media (pointer: coarse) { :root { --cw: 40px; } .btn { min-height: 40px; } .lbtn { width: 36px; height: 36px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+:root { --cw: 28px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i="title">MXL Audio Cross</h1>
+  <span class="dot" id="conn" title=""></span>
+  <span class="demo" data-i="demo"></span>
+  <span class="group">
+    <button class="btn pri" id="btnAddIn"></button>
+    <button class="btn pri" id="btnAddOut"></button>
+  </span>
+  <span class="group" id="sceneBox">
+    <span class="label" data-i="scenes"></span>
+    <select class="in" id="sceneSel" style="width:150px"></select>
+    <button class="btn" id="sceneRecall"></button>
+    <button class="btn" id="sceneSave"></button>
+    <button class="btn danger" id="sceneDel"></button>
+  </span>
+  <span class="stat" id="stat"></span>
+  <span class="grow"></span>
+  <button class="btn" id="btnSet"></button>
+  <button class="btn" id="btnManual"></button>
+  <span class="seg" id="segTheme" role="group"></span>
+  <span class="seg" id="segLang" role="group"></span>
+</header>
+<div id="scroll"><div id="grid"></div></div>
+<div id="monitor"><button class="lbtn" id="monStop" aria-label="Stop"></button><span id="monTxt"></span><span class="hint" id="monHint"></span></div>
+<style id="hl"></style>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- i18n ---------- */
+const I18N = {
+  en: {
+    title: 'MXL Audio Cross', demo: 'Demo: mock data, no backend', addIn: '+ Input', addOut: '+ Output', scenes: 'Scenes',
+    sceneNone: '— none —', recall: 'Recall', save: 'Save…', del: 'Delete', delArmed: 'Press again', settings: 'Settings', manual: 'Manual',
+    light: 'Light', dark: 'Dark', auto: 'Auto', corner: 'Inputs ↓  Outputs →', status_online: 'online', status_missing: 'missing',
+    statusTip: 'Demo: click to switch between online and missing', stat: '{0} inputs · {1} outputs · {2} of {3} output channels routed',
+    cancel: 'Cancel', ok: 'OK', create: 'Create', apply: 'Apply', name: 'Name', remark: 'Remark', remarkPh: 'Optional note',
+    namePh: 'Short name', format: 'Format', channels: 'Channels', sourceFlow: 'Source flow', noFlow: '— none yet —',
+    addInTitle: 'Add input', addOutTitle: 'Add output', editIn: 'Edit input', editOut: 'Edit output', tags: 'Tags', tagsOf: 'Tags of «{0}»',
+    addTag: '+ Tag', tagName: 'Tag name', tagNote: 'Remark', tagCh: 'Channels', delTag: 'Delete tag',
+    chLabels: 'Channel names', chFixed: 'The channel count is fixed. A different count is a new output (new flow, new sender).',
+    chFixedIn: 'The channel count comes from the source flow and cannot be changed here.',
+    clear: 'Clear all routes of this output', fold: 'Fold or unfold', edit: 'Edit', listenIn: 'Listen to input channel {0}', listenOut: 'Listen to output channel {0}',
+    listening: 'Listening: {0} «{1}», channel {2}', monStop: 'Stop listening', monHint: 'Demo tone. The WebRTC stream (WHEP) is not connected yet.',
+    needName: 'Please enter a name.', needFlowOrName: 'Please enter a name or choose a source flow.', sceneName: 'Scene name', saveScene: 'Save scene',
+    sceneExists: 'A scene with this name exists and will be replaced.', fade: 'Switch fade', fadeHint: 'Fade when a crosspoint changes. 0 means a hard switch at the commit boundary. Stored for later, no audio engine yet.',
+    resetDemo: 'Reset demo data', language: 'Language', closeBtn: 'Close', routeAria: 'Input {0} channel {1} to output {2} channel {3}',
+    emptyMsg: 'No inputs or outputs yet. Add an input (a source flow) and an output (a new sender), then click a crosspoint.',
+    noteSilence: 'Unrouted output channels carry silence.', outTools: 'Output tools', chNo: 'Channel {0}',
+  },
+  de: {
+    title: 'MXL Audio Cross', demo: 'Demo: Testdaten, kein Backend', addIn: '+ Eingang', addOut: '+ Ausgang', scenes: 'Szenen',
+    sceneNone: '— keine —', recall: 'Abrufen', save: 'Speichern…', del: 'Löschen', delArmed: 'Nochmals drücken', settings: 'Einstellungen', manual: 'Handbuch',
+    light: 'Hell', dark: 'Dunkel', auto: 'Auto', corner: 'Eingänge ↓  Ausgänge →', status_online: 'online', status_missing: 'fehlt',
+    statusTip: 'Demo: Klick wechselt zwischen online und fehlt', stat: '{0} Eingänge · {1} Ausgänge · {2} von {3} Ausgangskanälen belegt',
+    cancel: 'Abbrechen', ok: 'OK', create: 'Anlegen', apply: 'Übernehmen', name: 'Name', remark: 'Bemerkung', remarkPh: 'Optionale Notiz',
+    namePh: 'Kurzer Name', format: 'Format', channels: 'Kanäle', sourceFlow: 'Quell-Flow', noFlow: '— noch keiner —',
+    addInTitle: 'Eingang hinzufügen', addOutTitle: 'Ausgang hinzufügen', editIn: 'Eingang bearbeiten', editOut: 'Ausgang bearbeiten', tags: 'Tags', tagsOf: 'Tags von «{0}»',
+    addTag: '+ Tag', tagName: 'Tag-Name', tagNote: 'Bemerkung', tagCh: 'Kanäle', delTag: 'Tag löschen',
+    chLabels: 'Kanalnamen', chFixed: 'Die Kanalzahl ist fest. Eine andere Kanalzahl ist ein neuer Ausgang (neuer Flow, neuer Sender).',
+    chFixedIn: 'Die Kanalzahl kommt vom Quell-Flow und lässt sich hier nicht ändern.',
+    clear: 'Alle Belegungen dieses Ausgangs löschen', fold: 'Ein- oder ausklappen', edit: 'Bearbeiten', listenIn: 'Eingangskanal {0} abhören', listenOut: 'Ausgangskanal {0} abhören',
+    listening: 'Abhören: {0} «{1}», Kanal {2}', monStop: 'Abhören beenden', monHint: 'Testton. Der WebRTC-Stream (WHEP) ist noch nicht verbunden.',
+    needName: 'Bitte einen Namen eingeben.', needFlowOrName: 'Bitte einen Namen eingeben oder einen Quell-Flow wählen.', sceneName: 'Name der Szene', saveScene: 'Szene speichern',
+    sceneExists: 'Eine Szene mit diesem Namen gibt es schon, sie wird ersetzt.', fade: 'Umschalt-Fade', fadeHint: 'Überblendung, wenn ein Kreuzpunkt wechselt. 0 heisst hartes Umschalten an der Commit-Grenze. Wird für später gespeichert, noch ohne Audio-Engine.',
+    resetDemo: 'Demo-Daten zurücksetzen', language: 'Sprache', closeBtn: 'Schliessen', routeAria: 'Eingang {0} Kanal {1} auf Ausgang {2} Kanal {3}',
+    emptyMsg: 'Noch keine Ein- oder Ausgänge. Füge einen Eingang (Quell-Flow) und einen Ausgang (neuer Sender) hinzu und klicke dann einen Kreuzpunkt.',
+    noteSilence: 'Nicht belegte Ausgangskanäle führen Stille.', outTools: 'Ausgangs-Werkzeuge', chNo: 'Kanal {0}',
+  },
+};
+const FORMATS = { mono: ['M'], stereo: ['L', 'R'], lcr: ['L', 'R', 'C'], '5.1': ['L', 'R', 'C', 'LFE', 'Ls', 'Rs'],
+  '7.1': ['L', 'R', 'C', 'LFE', 'Lss', 'Rss', 'Lsr', 'Rsr'], '16': null, custom: null };
+const FORMAT_NAMES = { mono: 'Mono', stereo: 'Stereo', lcr: 'LCR', '5.1': '5.1', '7.1': '7.1', '16': '16 ch', custom: 'Custom' };
+// Mock of the registry's audio flows. TODO_REGISTRY: replace with the Query API.
+const REGISTRY = [
+  { id: 'gw2110-a/1', label: 'Gateway 2110 A / Flow 1', ch: 8, fmt: 'custom' },
+  { id: 'gw2110-a/2', label: 'Gateway 2110 A / Flow 2', ch: 2, fmt: 'stereo' },
+  { id: 'alsa/usb-in', label: 'ALSA Gateway / USB In', ch: 16, fmt: '16' },
+  { id: 'aplay/out-a', label: 'aPlay / Out A', ch: 2, fmt: 'stereo' },
+  { id: 'aplay/out-b', label: 'aPlay / Out B', ch: 6, fmt: '5.1' },
+];
+
+/* ---------- small helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+let lang = 'en';
+const t = (k, ...a) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\d+)\}/g, (_, i) => a[i]);
+function h(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in props || {}) {
+    const v = props[k]; if (v == null || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'style') e.style.cssText = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) { if (c == null || c === false) continue; e.append(c.nodeType ? c : document.createTextNode(c)); }
+  return e;
+}
+const ICONS = {
+  headphones: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>',
+  chevron: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M12 5v14M5 12h14"/>', tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/>',
+  sliders: '<path d="M4 8h10M18 8h2M4 16h2M10 16h10"/><circle cx="16" cy="8" r="2"/><circle cx="8" cy="16" r="2"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
+};
+const icon = (n) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'i'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.innerHTML = ICONS[n]; return s; };
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage may be blocked */ } },
+};
+const THEME_KEY = 'mxl-audio-cross-theme', LANG_KEY = 'mxl-audio-cross-lang', STATE_KEY = 'mxl-audio-cross-state-v1';
+
+/* ---------- state ---------- */
+function labelsFor(fmt, n) { const f = FORMATS[fmt]; return f ? f.slice() : Array.from({ length: n }, (_, i) => String(i + 1)); }
+function mkChannels(fmt, n) { return labelsFor(fmt, n).map((label) => ({ label })); }
+function demoState() {
+  const s = { usedKeys: [], inputs: [], outputs: [], scenes: {}, settings: { fadeMs: 2 } };
+  const addIn = (name, note, flow, fmt, n, status, labels) => { const key = mkKey(s, name); const ch = mkChannels(fmt, n); if (labels) labels.forEach((l, i) => { ch[i].label = l; });
+    s.inputs.push({ key, name, note, flow, status, collapsed: false, channels: ch, tags: [] }); return s.inputs.at(-1); };
+  const mics = addIn('Studio A', 'Stage box A, hall microphones', 'Gateway 2110 A / Flow 1', 'custom', 8, 'online', ['Mic 1', 'Mic 2', 'Mic 3', 'Mic 4', 'Mic 5', 'Mic 6', 'Hall L', 'Hall R']);
+  mics.tags.push({ id: 't1', name: 'Hall', note: 'Ambience pair, keep low', ch: [6, 7] });
+  addIn('Playout', 'aPlay main output', 'aPlay / Out A', 'stereo', 2, 'online');
+  const rem = addIn('Remote 5.1', 'Contribution from the OB van', 'aPlay / Out B', '5.1', 6, 'online'); rem.tags.push({ id: 't2', name: 'Commentary', note: 'Commentator on C', ch: [2] });
+  addIn('Return feed', 'Currently not delivered', 'Gateway 2110 A / Flow 2', 'stereo', 2, 'missing');
+  const fl = { key: mkKey(s, 'Fairlight Rx'), name: 'Fairlight Rx', note: 'AES67 receiver of the console, 16 channels', status: 'online', channels: mkChannels('16', 16).map((c) => ({ ...c, src: null })), tags: [] };
+  const mon = { key: mkKey(s, 'Monitor'), name: 'Monitor', note: '', status: 'online', channels: mkChannels('stereo', 2).map((c) => ({ ...c, src: null })), tags: [] };
+  s.outputs.push(fl, mon);
+  for (let i = 0; i < 6; i++) fl.channels[i].src = { in: mics.key, ch: i };
+  fl.channels[6].src = { in: s.inputs[1].key, ch: 0 }; fl.channels[7].src = { in: s.inputs[1].key, ch: 1 };
+  fl.channels[8].src = { in: rem.key, ch: 2 };
+  mon.channels[0].src = { in: s.inputs[1].key, ch: 0 }; mon.channels[1].src = { in: s.inputs[1].key, ch: 1 };
+  fl.tags.push({ id: 't3', name: 'Mics', note: 'Spoken word', ch: [0, 1, 2, 3, 4, 5] });
+  return s;
+}
+function mkKey(s, name) {
+  let base = String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'x';
+  let key = base, i = 2; while (s.usedKeys.includes(key)) key = base + '-' + i++;
+  s.usedKeys.push(key); return key;
+}
+let S;
+try { S = JSON.parse(store.get(STATE_KEY) || 'null'); } catch (e) { S = null; }
+if (!S || !Array.isArray(S.inputs)) S = demoState();
+const save = () => store.set(STATE_KEY, JSON.stringify(S));
+const findIn = (k) => S.inputs.find((x) => x.key === k);
+const findOut = (k) => S.outputs.find((x) => x.key === k);
+const chName = (o, i) => o.channels[i].label || t('chNo', i + 1);
+let ctr = 100; const newId = () => 't' + (ctr++) + Math.random().toString(36).slice(2, 5);
+
+/* ---------- theme and language ---------- */
+function applyTheme(mode) {
+  const r = document.documentElement; if (mode === 'light' || mode === 'dark') r.setAttribute('data-theme', mode); else r.removeAttribute('data-theme');
+  store.set(THEME_KEY, mode);
+  [...$('#segTheme').children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === mode)));
+}
+function applyLang(l) {
+  lang = l; document.documentElement.lang = l; store.set(LANG_KEY, l); document.title = t('title');
+  [...$('#segLang').children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === l)));
+  $('#btnAddIn').textContent = t('addIn'); $('#btnAddOut').textContent = t('addOut');
+  document.querySelectorAll('[data-i]').forEach((e) => { e.textContent = t(e.dataset.i); });
+  $('#sceneRecall').textContent = t('recall'); $('#sceneSave').textContent = t('save'); $('#sceneDel').textContent = t('del');
+  $('#btnSet').replaceChildren(icon('sliders'), t('settings')); $('#btnManual').replaceChildren(icon('book'), t('manual'));
+  [...$('#segTheme').children].forEach((b) => { b.textContent = t(b.dataset.v); });
+  $('#monStop').title = t('monStop'); $('#monStop').setAttribute('aria-label', t('monStop')); $('#monHint').textContent = t('monHint');
+  $('#conn').title = t('demo'); refreshScenes(); render(); updateMonitor();
+}
+function buildSegs() {
+  $('#segTheme').append(...['auto', 'light', 'dark'].map((v) => h('button', { class: 'btn', 'data-v': v, 'aria-pressed': 'false', onclick: () => applyTheme(v) })));
+  $('#segLang').append(...['en', 'de'].map((v) => h('button', { class: 'btn', 'data-v': v, 'aria-pressed': 'false', text: v.toUpperCase(), onclick: () => applyLang(v) })));
+}
+
+/* ---------- dialogs ---------- */
+function dialog({ title, body, okText, onOk, wide, extraButtons }) {
+  const d = h('dialog', { class: wide ? 'wide' : '' });
+  const ok = h('button', { class: 'btn pri', type: 'submit', text: okText || t('ok') });
+  const cancel = h('button', { class: 'btn', type: 'button', text: t('cancel'), onclick: () => d.close() });
+  const form = h('form', { method: 'dialog', onsubmit: (e) => { e.preventDefault(); if (onOk && onOk() === false) return; d.close(); } },
+    h('div', { class: 'dh', text: title }), h('div', { class: 'db' }, body), h('div', { class: 'df' }, extraButtons || [], h('span', { class: 'grow' }), cancel, ok));
+  d.append(form); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal();
+  const first = d.querySelector('input[type=text],input[type=number],select'); if (first) first.focus();
+  return d;
+}
+const field = (label, input, hint) => h('label', { class: 'fld' }, h('span', { text: label }), input, hint ? h('span', { class: 'hint', text: hint }) : null);
+const errBox = () => h('div', { class: 'err', role: 'alert' });
+// Dangerous actions need a second press, as on a mixing desk.
+function armed(btn, label, action) {
+  let timer = null; btn.textContent = label;
+  btn.addEventListener('click', (e) => { e.preventDefault();
+    if (btn.hasAttribute('data-armed')) { clearTimeout(timer); btn.removeAttribute('data-armed'); btn.textContent = label; action(); return; }
+    btn.setAttribute('data-armed', ''); btn.textContent = t('delArmed'); timer = setTimeout(() => { btn.removeAttribute('data-armed'); btn.textContent = label; }, 3000); });
+  return btn;
+}
+function fmtSelect(def) { return h('select', {}, Object.keys(FORMATS).map((k) => h('option', { value: k, text: FORMAT_NAMES[k], selected: k === def }))); }
+
+function addInputDialog() {
+  const name = h('input', { type: 'text', maxlength: 40, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
+  const flow = h('select', {}, h('option', { value: '', text: t('noFlow') }), REGISTRY.map((r) => h('option', { value: r.id, text: `${r.label} (${r.ch})` })));
+  const fmt = fmtSelect('stereo'), cnt = h('input', { type: 'number', min: 1, max: 64, value: 2 }); const err = errBox();
+  const sync = () => { const r = REGISTRY.find((x) => x.id === flow.value); fmt.disabled = cnt.disabled = !!r; if (r) { fmt.value = r.fmt; cnt.value = r.ch; } else if (FORMATS[fmt.value]) cnt.value = FORMATS[fmt.value].length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = !!r || (fmt.value !== 'custom' && fmt.value !== '16') && !r; if (fmt.value === 'custom' && !r) cnt.disabled = false; };
+  flow.onchange = sync; fmt.onchange = sync; sync();
+  dialog({ title: t('addInTitle'), okText: t('create'), body: [field(t('sourceFlow'), flow), field(t('name'), name), field(t('remark'), note),
+    h('div', { class: 'chgrid' }, field(t('format'), fmt), field(t('channels'), cnt)), err],
+    onOk() { const r = REGISTRY.find((x) => x.id === flow.value); const nm = name.value.trim() || (r ? r.label : '');
+      if (!nm) { err.textContent = t('needFlowOrName'); return false; }
+      const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
+      S.inputs.push({ key, name: nm, note: note.value.trim(), flow: r ? r.label : '', status: 'online', collapsed: false, channels: mkChannels(fmt.value, n), tags: [] }); save(); render(); } });
+}
+function addOutputDialog() {
+  const name = h('input', { type: 'text', maxlength: 40, placeholder: t('namePh') }), note = h('textarea', { maxlength: 400, placeholder: t('remarkPh') });
+  const fmt = fmtSelect('16'), cnt = h('input', { type: 'number', min: 1, max: 64, value: 16 }); const err = errBox();
+  const sync = () => { const f = FORMATS[fmt.value]; if (f) cnt.value = f.length; else if (fmt.value === '16') cnt.value = 16; cnt.disabled = fmt.value !== 'custom'; };
+  fmt.onchange = sync; sync();
+  dialog({ title: t('addOutTitle'), okText: t('create'), body: [field(t('name'), name), field(t('remark'), note), h('div', { class: 'chgrid' }, field(t('format'), fmt), field(t('channels'), cnt)), err],
+    onOk() { const nm = name.value.trim(); if (!nm) { err.textContent = t('needName'); return false; }
+      const n = Math.max(1, Math.min(64, parseInt(cnt.value, 10) || 1)); const key = mkKey(S, nm);
+      S.outputs.push({ key, name: nm, note: note.value.trim(), status: 'online', channels: mkChannels(fmt.value, n).map((c) => ({ ...c, src: null })), tags: [] }); save(); render(); } });
+}
+function editDeviceDialog(kind, dev) {
+  const isIn = kind === 'in'; const name = h('input', { type: 'text', maxlength: 40, value: dev.name }), note = h('textarea', { maxlength: 400 }); note.value = dev.note || '';
+  const labels = dev.channels.map((c, i) => h('label', {}, h('span', { class: 'n mono', text: String(i + 1) }), h('input', { type: 'text', maxlength: 24, value: c.label, class: 'in' })));
+  const err = errBox();
+  const del = h('button', { class: 'btn danger', type: 'button' });
+  armed(del, t('del'), () => { d.close();
+    if (isIn) { S.inputs = S.inputs.filter((x) => x !== dev); S.outputs.forEach((o) => o.channels.forEach((c) => { if (c.src && c.src.in === dev.key) c.src = null; })); }
+    else S.outputs = S.outputs.filter((x) => x !== dev);
+    save(); render(); });
+  const d = dialog({ title: isIn ? t('editIn') : t('editOut'), wide: true, okText: t('apply'), extraButtons: [del],
+    body: [field(t('name'), name), isIn && dev.flow ? h('div', { class: 'hint', text: `${t('sourceFlow')}: ${dev.flow}` }) : null, field(t('remark'), note),
+      h('div', { class: 'fld' }, h('span', { text: t('chLabels') }), h('div', { class: 'chgrid' }, labels), h('span', { class: 'hint', text: isIn ? t('chFixedIn') : t('chFixed') })), err],
+    onOk() { const nm = name.value.trim(); if (!nm) { err.textContent = t('needName'); return false; }
+      dev.name = nm; dev.note = note.value.trim(); labels.forEach((l, i) => { dev.channels[i].label = l.querySelector('input').value.trim(); }); save(); render(); } });
+}
+function rangeText(chs) { const a = [...chs].sort((x, y) => x - y); const out = []; let i = 0;
+  while (i < a.length) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; out.push(i === j ? String(a[i] + 1) : `${a[i] + 1}–${a[j] + 1}`); i = j + 1; } return out.join(', '); }
+function tagsDialog(kind, dev) {
+  let tags = JSON.parse(JSON.stringify(dev.tags || []));
+  const list = h('div', { class: 'db', style: 'padding:0' });
+  const redraw = () => { list.replaceChildren(...tags.map((tg) => {
+    const nm = h('input', { type: 'text', class: 'in', maxlength: 30, value: tg.name, placeholder: t('tagName'), oninput: () => { tg.name = nm.value; } });
+    const nt = h('textarea', { class: 'in', maxlength: 400, placeholder: t('remarkPh'), oninput: () => { tg.note = nt.value; } }); nt.value = tg.note || '';
+    const pick = h('div', { class: 'chpick' }, dev.channels.map((c, i) => h('button', { type: 'button', class: 'btn mono', text: String(i + 1), title: chName(dev, i), 'aria-pressed': String(tg.ch.includes(i)),
+      onclick: (e) => { const b = e.currentTarget; if (tg.ch.includes(i)) tg.ch = tg.ch.filter((x) => x !== i); else tg.ch.push(i); b.setAttribute('aria-pressed', String(tg.ch.includes(i))); } })));
+    const rm = h('button', { class: 'btn danger', type: 'button' }); armed(rm, t('delTag'), () => { tags = tags.filter((x) => x !== tg); redraw(); });
+    return h('div', { class: 'tagbox' }, field(t('tagName'), nm), field(t('tagNote'), nt), h('div', { class: 'fld' }, h('span', { text: t('tagCh') }), pick), h('div', {}, rm)); })); };
+  redraw();
+  dialog({ title: t('tagsOf', dev.name), wide: true, okText: t('apply'), extraButtons: [h('button', { class: 'btn', type: 'button', text: t('addTag'), onclick: () => { tags.push({ id: newId(), name: '', note: '', ch: [] }); redraw(); } })],
+    body: [list], onOk() { dev.tags = tags.filter((x) => x.name.trim()).map((x) => ({ ...x, name: x.name.trim() })); save(); render(); } });
+}
+function settingsDialog() {
+  const fade = h('input', { type: 'text', inputmode: 'decimal', value: String(S.settings.fadeMs) });
+  const pf = h('label', { class: 'pf' }, h('span', { class: 'pf-l', text: t('fade'), title: '2', ondblclick: () => { fade.value = '2'; } }), fade, h('span', { class: 'pf-u', text: 'ms' }));
+  fade.addEventListener('keydown', (e) => { const st = e.shiftKey ? 1 : e.altKey ? 0.1 : 0.5; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const v = parseFloat(fade.value) || 0; fade.value = String(Math.max(0, Math.min(5, Math.round((v + (e.key === 'ArrowUp' ? st : -st)) * 10) / 10))); } });
+  const reset = h('button', { class: 'btn danger', type: 'button' }); armed(reset, t('resetDemo'), () => { S = demoState(); save(); d.close(); render(); refreshScenes(); });
+  const d = dialog({ title: t('settings'), okText: t('apply'), body: [h('div', { class: 'fld' }, h('span', { text: t('fade') }), pf, h('span', { class: 'hint', text: t('fadeHint') })), h('div', {}, reset)],
+    onOk() { const v = parseFloat(String(fade.value).replace(',', '.')); S.settings.fadeMs = isFinite(v) ? Math.max(0, Math.min(5, v)) : 2; save(); } });
+}
+
+/* ---------- scenes ---------- */
+function snapshot() { const m = {}; S.outputs.forEach((o) => o.channels.forEach((c, i) => { if (c.src) m[`${o.key}/${i}`] = `${c.src.in}/${c.src.ch}`; })); return m; }
+function refreshScenes() {
+  const sel = $('#sceneSel'), cur = sel.value; sel.replaceChildren(h('option', { value: '', text: t('sceneNone') }), ...Object.keys(S.scenes).sort().map((n) => h('option', { value: n, text: n })));
+  if (S.scenes[cur]) sel.value = cur; updateSceneButtons();
+}
+function updateSceneButtons() { const has = !!$('#sceneSel').value; $('#sceneRecall').disabled = !has; $('#sceneDel').disabled = !has; }
+function recallScene(n) { const m = S.scenes[n]; if (!m) return;
+  // A scene holds the complete routing. Output channels that are not in it become unrouted.
+  S.outputs.forEach((o) => o.channels.forEach((c, i) => { const v = m[`${o.key}/${i}`]; if (v) { const [k, ch] = [v.slice(0, v.lastIndexOf('/')), +v.slice(v.lastIndexOf('/') + 1)]; c.src = findIn(k) && findIn(k).channels[ch] ? { in: k, ch } : null; } else c.src = null; }));
+  save(); render(); }
+
+/* ---------- matrix ---------- */
+const CW = () => (matchMedia('(pointer: coarse)').matches ? 40 : 28);
+const MIN_GROUP = 150;
+let focusPos = { r: 0, c: 0 };
+const inLamps = new Map(), outLamps = new Map(), sigNow = new Map(), clipAt = new Map();
+const listenBtns = [];
+let listening = null;
+
+function listenButton(kind, key, ch, labelKey) {
+  const b = h('button', { class: 'lbtn', type: 'button', 'aria-pressed': String(!!listening && listening.kind === kind && listening.key === key && listening.ch === ch),
+    title: t(labelKey, ch + 1), 'aria-label': t(labelKey, ch + 1), onclick: () => toggleListen(kind, key, ch) }, icon('headphones'));
+  b.dataset.k = `${kind}/${key}/${ch}`; listenBtns.push(b); return b;
+}
+function tagChip(tg) { return h('span', { class: 'chip', title: tg.note ? `${tg.name}: ${tg.note}` : tg.name, text: tg.name }); }
+
+function render() {
+  const sc = $('#scroll'); const sl = sc.scrollLeft, st = sc.scrollTop; const grid = $('#grid');
+  inLamps.clear(); outLamps.clear(); listenBtns.length = 0;
+  const cw = CW(); document.documentElement.style.setProperty('--cw', cw + 'px');
+  const cols = []; S.outputs.forEach((o) => { const n = o.channels.length; const w = Math.max(cw, Math.ceil(MIN_GROUP / n)); o.channels.forEach((c, j) => cols.push({ o, j, w, gs: j === 0 })); });
+  if (!S.inputs.length || !S.outputs.length) { grid.style.display = 'block'; grid.replaceChildren(h('div', { id: 'empty', text: t('emptyMsg') })); updateStat(); return; }
+  grid.style.display = 'grid'; grid.style.gridTemplateColumns = `var(--infow) ${cols.map((c) => c.w + 'px').join(' ')}`; grid.style.gridTemplateRows = 'var(--h1) var(--h2)';
+  const kids = [];
+  kids.push(h('div', { class: 'hdr corner' }, h('span', { class: 'label', text: t('corner') }), h('span', { class: 'hint', text: t('noteSilence') })));
+  S.outputs.forEach((o) => {
+    const routed = o.channels.filter((c) => c.src).length;
+    const clr = h('button', { class: 'btn sq', type: 'button', title: t('clear'), 'aria-label': t('clear') }, icon('x')); armed2(clr, () => { o.channels.forEach((c) => { c.src = null; }); save(); render(); });
+    kids.push(h('div', { class: 'hdr ogrp', style: `grid-column: span ${o.channels.length}` },
+      h('div', { class: 'nm', title: o.name, text: o.name }), h('div', { class: 'nt', title: o.note || '', text: o.note || '' }),
+      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('out', o) }, icon('edit')),
+        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog('out', o) }, icon('tag')), clr,
+        h('span', { class: 'chip mono', title: t('stat', '', '', routed, o.channels.length), text: `${routed}/${o.channels.length}` }),
+        o.tags.map((tg) => h('span', { class: 'chip', title: tg.note ? `${tg.name}: ${tg.note}` : tg.name, text: `${tg.name} ${rangeText(tg.ch)}` })))));
+  });
+  cols.forEach((c) => {
+    const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); outLamps.set(`${c.o.key}/${c.j}`, lamp);
+    const tg = c.o.tags.filter((x) => x.ch.includes(c.j)).map((x) => x.name).join(', ');
+    kids.push(h('div', { class: 'hdr och' + (c.gs ? ' gstart' : ''), title: tg ? `${chName(c.o, c.j)} · ${tg}` : chName(c.o, c.j) },
+      listenButton('out', c.o.key, c.j, 'listenOut'), lamp, h('span', { class: 'vl' }, chName(c.o, c.j), h('span', { class: 'n mono', text: ' ' + (c.j + 1) }))));
+  });
+  let r = 0;
+  S.inputs.forEach((inp) => {
+    const off = inp.status === 'missing';
+    const status = h('span', { class: 'chip status', 'data-st': inp.status, title: t('statusTip'), text: t('status_' + inp.status), style: 'cursor:pointer',
+      onclick: () => { inp.status = off ? 'online' : 'missing'; save(); render(); } });
+    kids.push(h('div', { class: 'left igrp' + (off ? ' row-off' : '') },
+      h('div', { class: 'txt' }, h('div', { class: 'nm', title: inp.name }, h('span', { text: inp.name }), status), h('div', { class: 'nt', title: inp.note || inp.flow || '', text: inp.note || inp.flow || '' })),
+      h('div', { class: 'tools' }, h('button', { class: 'btn sq', type: 'button', title: t('edit'), 'aria-label': t('edit'), onclick: () => editDeviceDialog('in', inp) }, icon('edit')),
+        h('button', { class: 'btn sq', type: 'button', title: t('tags'), 'aria-label': t('tags'), onclick: () => tagsDialog('in', inp) }, icon('tag'))),
+      h('button', { class: 'btn sq fold', type: 'button', title: t('fold'), 'aria-label': t('fold'), 'aria-expanded': String(!inp.collapsed), onclick: () => { inp.collapsed = !inp.collapsed; save(); render(); } }, icon('chevron'))));
+    cols.forEach((c) => { const used = c.o.channels[c.j].src && c.o.channels[c.j].src.in === inp.key; kids.push(h('div', { class: 'gcell' + (c.gs ? ' gstart' : '') }, used ? h('i') : null)); });
+    if (inp.collapsed) return;
+    inp.channels.forEach((ch, i) => {
+      const lamp = h('span', { class: 'lamp', 'data-sig': '0' }); inLamps.set(`${inp.key}/${i}`, lamp);
+      const tg = inp.tags.filter((x) => x.ch.includes(i));
+      kids.push(h('div', { class: 'left ich' + (off ? ' row-off' : ''), title: tg.map((x) => x.note ? `${x.name}: ${x.note}` : x.name).join('\n') },
+        lamp, h('span', { class: 'n mono', text: String(i + 1) }), h('span', { class: 'lb', text: chName(inp, i) }), tg.map(tagChip), listenButton('in', inp.key, i, 'listenIn')));
+      cols.forEach((c, ci) => { const src = c.o.channels[c.j].src; const on = !!src && src.in === inp.key && src.ch === i;
+        const b = h('button', { class: 'cell' + (c.gs ? ' gstart' : '') + (off ? ' off' : ''), type: 'button', 'aria-pressed': String(on), tabindex: '-1',
+          'aria-label': t('routeAria', inp.name, chName(inp, i), c.o.name, chName(c.o, c.j)), 'data-r': r, 'data-c': ci, 'data-oi': c.o.key, 'data-oc': c.j, 'data-ii': inp.key, 'data-ic': i });
+        kids.push(b); });
+      r++;
+    });
+  });
+  grid.replaceChildren(...kids);
+  const rows = r, ncols = cols.length; focusPos.r = Math.min(focusPos.r, rows - 1); focusPos.c = Math.min(focusPos.c, ncols - 1);
+  const f = cellAt(focusPos.r, focusPos.c); if (f) f.tabIndex = 0;
+  sc.scrollLeft = sl; sc.scrollTop = st; updateStat(); tickSignals();
+}
+function armed2(btn, action) { let timer = null; btn.addEventListener('click', () => { if (btn.hasAttribute('data-armed')) { clearTimeout(timer); action(); return; } btn.setAttribute('data-armed', ''); btn.style.cssText = 'background:var(--danger);color:var(--bg);border-color:var(--danger)'; timer = setTimeout(() => { btn.removeAttribute('data-armed'); btn.style.cssText = ''; }, 3000); }); }
+const cellAt = (r, c) => $(`.cell[data-r="${r}"][data-c="${c}"]`);
+function updateStat() { const total = S.outputs.reduce((a, o) => a + o.channels.length, 0), routed = S.outputs.reduce((a, o) => a + o.channels.filter((c) => c.src).length, 0);
+  $('#stat').textContent = t('stat', S.inputs.length, S.outputs.length, routed, total); }
+
+/* grid events: click, roving focus, arrow keys, crosshair */
+const gridEl = $('#grid');
+gridEl.addEventListener('click', (e) => { const b = e.target.closest('.cell'); if (!b) return; const o = findOut(b.dataset.oi), ch = o.channels[+b.dataset.oc]; const ik = b.dataset.ii, ic = +b.dataset.ic;
+  focusPos = { r: +b.dataset.r, c: +b.dataset.c };
+  if (ch.src && ch.src.in === ik && ch.src.ch === ic) ch.src = null; else ch.src = { in: ik, ch: ic }; save(); render(); const f = cellAt(focusPos.r, focusPos.c); if (f) f.focus(); });
+gridEl.addEventListener('keydown', (e) => { const b = e.target.closest('.cell'); if (!b) return; let { r, c } = { r: +b.dataset.r, c: +b.dataset.c };
+  if (e.key === 'ArrowDown') r++; else if (e.key === 'ArrowUp') r--; else if (e.key === 'ArrowRight') c++; else if (e.key === 'ArrowLeft') c--; else if (e.key === 'Home') c = 0; else if (e.key === 'End') c = 1e6; else return;
+  e.preventDefault(); const n = cellAt(Math.max(0, r), Math.min(c, document.querySelectorAll('.cell[data-r="0"]').length - 1)) || cellAt(Math.max(0, r), 0); if (!n) return;
+  b.tabIndex = -1; n.tabIndex = 0; n.focus(); focusPos = { r: +n.dataset.r, c: +n.dataset.c }; n.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+gridEl.addEventListener('mouseover', (e) => { const b = e.target.closest('.cell'); $('#hl').textContent = b ? `.cell[data-r="${b.dataset.r}"],.cell[data-c="${b.dataset.c}"]{background-color:var(--raised)}` : ''; });
+gridEl.addEventListener('mouseleave', () => { $('#hl').textContent = ''; });
+
+/* ---------- signal lamps (mock) ---------- */
+const dead = new Set(); // channels without signal in the demo
+function isDead(key) { if (!dead.has('?' + key)) { dead.add('?' + key); let hsh = 0; for (const ch of key) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0; if (hsh % 7 === 0) dead.add(key); } return dead.has(key); }
+function tickSignals() {
+  const now = performance.now(); sigNow.clear();
+  S.inputs.forEach((inp) => inp.channels.forEach((_, i) => { const k = `${inp.key}/${i}`; let s = 0;
+    if (inp.status === 'online' && !isDead(k)) { s = 1; if (Math.random() < 0.015) clipAt.set(k, now); if (now - (clipAt.get(k) || -1e9) < 1500) s = 2; }
+    sigNow.set(k, s); const l = inLamps.get(k); if (l) l.dataset.sig = inp.status === 'missing' ? '0' : String(s); }));
+  S.outputs.forEach((o) => o.channels.forEach((c, j) => { const l = outLamps.get(`${o.key}/${j}`); if (!l) return; let s = '0';
+    if (c.src) { const inp = findIn(c.src.in); s = !inp || inp.status === 'missing' ? 'mute' : String(sigNow.get(`${c.src.in}/${c.src.ch}`) || 0); } l.dataset.sig = s; }));
+}
+setInterval(tickSignals, 400);
+
+/* ---------- listening ---------- */
+// Demo only: a test tone per channel. TODO_WHEP: replace by a WHEP/WebRTC stream of this single channel.
+const Listen = { ctx: null, osc: null, gain: null,
+  start(ch) { this.stop(); try { this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)(); this.osc = this.ctx.createOscillator(); this.gain = this.ctx.createGain();
+    this.osc.frequency.value = 220 * Math.pow(2, (ch % 12) / 12); this.gain.gain.value = 0.03; this.osc.connect(this.gain).connect(this.ctx.destination); this.osc.start(); } catch (e) { /* no audio available */ } },
+  stop() { try { if (this.osc) { this.osc.stop(); this.osc.disconnect(); } } catch (e) { /* already stopped */ } this.osc = null; } };
+function toggleListen(kind, key, ch) {
+  if (listening && listening.kind === kind && listening.key === key && listening.ch === ch) { listening = null; Listen.stop(); } else { listening = { kind, key, ch }; Listen.start(ch); }
+  listenBtns.forEach((b) => b.setAttribute('aria-pressed', String(!!listening && b.dataset.k === `${listening.kind}/${listening.key}/${listening.ch}`))); updateMonitor();
+}
+function updateMonitor() { const m = $('#monitor'); if (!listening) { m.classList.remove('on'); return; }
+  const dev = listening.kind === 'in' ? findIn(listening.key) : findOut(listening.key); if (!dev) { listening = null; Listen.stop(); m.classList.remove('on'); return; }
+  $('#monStop').replaceChildren(icon('stop')); $('#monTxt').textContent = t('listening', listening.kind === 'in' ? t('addIn').slice(2) : t('addOut').slice(2), dev.name, `${listening.ch + 1} (${chName(dev, listening.ch)})`); m.classList.add('on'); }
+$('#monStop').addEventListener('click', () => { listening = null; Listen.stop(); listenBtns.forEach((b) => b.setAttribute('aria-pressed', 'false')); updateMonitor(); });
+
+/* ---------- wiring ---------- */
+$('#btnAddIn').addEventListener('click', addInputDialog);
+$('#btnAddOut').addEventListener('click', addOutputDialog);
+$('#btnSet').addEventListener('click', settingsDialog);
+$('#btnManual').addEventListener('click', () => { const w = window.open(`manual.html?lang=${lang}`, 'mxl-audio-cross-manual', 'popup=yes,width=980,height=820'); if (w) w.focus(); });
+$('#sceneSel').addEventListener('change', updateSceneButtons);
+$('#sceneRecall').addEventListener('click', () => recallScene($('#sceneSel').value));
+armed($('#sceneDel'), t('del'), () => { const n = $('#sceneSel').value; if (n) { delete S.scenes[n]; save(); refreshScenes(); } });
+$('#sceneDel').addEventListener('click', () => { /* label is reset by armed(); keep translation in sync */ });
+$('#sceneSave').addEventListener('click', () => { const nm = h('input', { type: 'text', maxlength: 40, value: $('#sceneSel').value || '' }); const err = errBox();
+  dialog({ title: t('saveScene'), okText: t('save').replace('…', ''), body: [field(t('sceneName'), nm), err], onOk() { const n = nm.value.trim(); if (!n) { err.textContent = t('needName'); return false; } S.scenes[n] = snapshot(); save(); refreshScenes(); $('#sceneSel').value = n; updateSceneButtons(); } }); });
+window.addEventListener('storage', (e) => { if (e.key === THEME_KEY) applyTheme(e.newValue || 'auto'); });
+
+buildSegs();
+applyTheme(store.get(THEME_KEY) || 'auto');
+applyLang(store.get(LANG_KEY) || ((navigator.language || 'en').toLowerCase().startsWith('de') ? 'de' : 'en'));
+})();
+</script>
+</body>
+</html>
