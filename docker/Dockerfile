@@ -6,13 +6,13 @@
 #     -t mxl-audio-cross:dev .
 #
 # libmxl is built inside the image on the same base as the runtime (Ubuntu 24.04), so the C++ runtime libraries match.
-FROM ubuntu:24.04 AS mxl
+FROM ubuntu:26.04 AS mxl
 ARG MXL_REVISION=218ddaa0a08c12ffe75fc475ae65aa3d9eef16d7
 ENV MXL_REVISION=${MXL_REVISION}
 COPY scripts /scripts
 RUN /scripts/build-mxl.sh /opt/mxl
 
-FROM ubuntu:24.04 AS build
+FROM ubuntu:26.04 AS build
 WORKDIR /src
 # bindgen (official MXL Rust bindings) needs libclang; cargo fetches the bindings from GitHub.
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential curl git ca-certificates pkg-config libclang-dev \
@@ -31,7 +31,7 @@ COPY docs ./docs
 RUN touch src/main.rs src/lib.rs && cargo build --release --locked \
     && strip target/release/mxl-audio-cross
 
-FROM ubuntu:24.04 AS runtime
+FROM ubuntu:26.04 AS runtime
 ARG VERSION=0.0.0
 ARG REVISION=unknown
 ARG MXL_REVISION=unknown
